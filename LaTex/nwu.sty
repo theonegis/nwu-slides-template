@@ -1,0 +1,274 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{nwu}[2026/11/29 Northwest University academic slides]
+\RequirePackage{iftex}
+\ifXeTeX\else
+  \PackageError{nwu}{Compile with XeLaTeX}{Run latexmk -xelatex on the source.}
+\fi
+\PassOptionsToPackage{no-math}{fontspec}
+\RequirePackage[fontset=none,heading=false]{ctex}
+\RequirePackage{tikz}
+\RequirePackage{ragged2e}
+\RequirePackage{xparse}
+
+\geometry{paperwidth=960bp,paperheight=540bp}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{frametitle}{}
+\setbeamersize{text margin left=48bp,text margin right=48bp}
+\usefonttheme{professionalfonts}
+
+% Kept for presentations that explicitly choose a single title font.
+\NewDocumentCommand\NWUSetFont{O{} m}{%
+  \setsansfont[AutoFakeBold,AutoFakeSlant,#1]{#2}%
+  \setCJKsansfont[AutoFakeBold,AutoFakeSlant,#1]{#2}}
+\IfFontExistsTF{Helvetica}{\setsansfont{Helvetica}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
+    \setsansfont{texgyreheros}[Extension=.otf,UprightFont=*-regular,
+      BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]}}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,
+    BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]}
+
+\newcommand\NWU@cjkSansFallback{%
+  \IfFontExistsTF{Heiti SC}{\setCJKsansfont{Heiti SC}}{%
+    \IfFontExistsTF{STHeiti}{\setCJKsansfont[AutoFakeBold]{STHeiti}}{%
+      \IfFontExistsTF{Noto Sans CJK SC}{\setCJKsansfont{Noto Sans CJK SC}}{%
+        \setCJKsansfont[BoldFont=FandolHei-Bold.otf]{FandolHei-Regular.otf}}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKsansfont{PingFang SC}}{%
+  \IfFileExists{/System/Library/Fonts/PingFang.ttc}{%
+    \setCJKsansfont{PingFang.ttc}[Path=/System/Library/Fonts/,FontIndex=2,
+      BoldFont=*,BoldFeatures={FontIndex=8}]%
+  }{%
+    \IfFontExistsTF{PingFang.ttc}{%
+      % Newer macOS releases store this collection as a system font asset.
+      \setCJKsansfont{PingFang.ttc}[FontIndex=3,BoldFont=*,BoldFeatures={FontIndex=11}]%
+    }{\NWU@cjkSansFallback}}}
+
+\IfFontExistsTF{Songti SC}{\setCJKmainfont{Songti SC}}{%
+  \IfFontExistsTF{STSong}{\setCJKmainfont[AutoFakeBold]{STSong}}{%
+    \IfFontExistsTF{SimSun}{\setCJKmainfont[AutoFakeBold]{SimSun}}{%
+      \IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont{Noto Serif CJK SC}}{%
+        \setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}}}}}
+
+\definecolor{NWUBlue}{HTML}{144DB6}
+\definecolor{NWUActive}{HTML}{1265D4}
+\definecolor{NWUNavy}{HTML}{183861}
+\definecolor{NWUVisited}{HTML}{214778}
+\definecolor{NWUInk}{HTML}{152A47}
+\definecolor{NWUMuted}{HTML}{425871}
+\definecolor{NWULine}{HTML}{C3D0DF}
+\definecolor{NWUDot}{HTML}{B4C6DF}
+\definecolor{NWUPaleBlue}{HTML}{EAF2FC}
+\definecolor{NWUPaleGreen}{HTML}{E8F3EA}
+\definecolor{NWUPaleGold}{HTML}{FFF2D7}
+\definecolor{NWUPaleGray}{HTML}{EFF2F5}
+\definecolor{NWUGreen}{HTML}{295F4B}
+\definecolor{NWUGold}{HTML}{7C5017}
+\setbeamercolor{normal text}{fg=NWUInk,bg=white}
+\setbeamercolor{structure}{fg=NWUBlue}
+
+\newcommand\NWUAssetDir{../Resources/assets}
+\newcommand\NWUSetAssetDir[1]{\renewcommand\NWUAssetDir{#1}}
+\newcommand\NWUFont[1]{\sffamily\fontsize{#1bp}{\dimexpr#1bp*13/10\relax}\selectfont}
+
+\newcount\NWU@shipped
+\def\NWU@group{0}
+\def\NWU@markSection{%
+  \xdef\NWU@group{\number\c@section}%
+  \begingroup
+    \protected@edef\NWU@line{\string\NWUAuxSection{\NWU@group}{\lastsection}}%
+    \immediate\write\@auxout{\NWU@line}%
+  \endgroup}
+\patchcmd{\beamer@section}
+  {\ifblank{#2}{\beamer@atbeginsections}{\beamer@atbeginsection}}
+  {\NWU@markSection\ifblank{#2}{\beamer@atbeginsections}{\beamer@atbeginsection}}
+  {}
+  {\AtBeginSection[\NWU@markSection]{\NWU@markSection}}
+\newcommand\NWUUnsectioned{\gdef\NWU@group{0}}
+\newcommand\NWUResumeSection{\xdef\NWU@group{\number\c@section}}
+\AddToHook{shipout/before}{%
+  \global\advance\NWU@shipped by 1\relax
+  \immediate\write\@auxout{\string\NWUAuxPage{\the\NWU@shipped}{\NWU@group}}}
+
+\ExplSyntaxOn
+\seq_new:N \g_nwu_sections_seq
+\prop_new:N \g_nwu_pages_prop
+\int_new:N \g_nwu_total_int
+\box_new:N \l_nwu_label_box
+\fp_new:N \l_nwu_group_width_fp
+\fp_new:N \l_nwu_group_left_fp
+\fp_new:N \l_nwu_label_width_fp
+\fp_new:N \l_nwu_pitch_fp
+\fp_new:N \l_nwu_left_fp
+\fp_new:N \l_nwu_dot_x_fp
+\fp_new:N \l_nwu_radius_fp
+\tl_new:N \l_nwu_group_color_tl
+\tl_new:N \l_nwu_label_style_tl
+\clist_new:N \l_nwu_pages_clist
+
+\cs_new_protected:Npn \NWUAuxSection #1#2 {
+  \seq_gput_right:Nn \g_nwu_sections_seq {{#1}{#2}}
+}
+\cs_new_protected:Npn \NWUAuxPage #1#2 {
+  \int_gset:Nn \g_nwu_total_int {#1}
+  \prop_get:NnNTF \g_nwu_pages_prop {#2} \l_tmpa_tl
+    {\prop_gput:Nnx \g_nwu_pages_prop {#2} {\l_tmpa_tl,#1}}
+    {\prop_gput:Nnn \g_nwu_pages_prop {#2} {#1}}
+}
+\cs_new:Npn \nwu_pad:n #1 {\int_compare:nNnT {#1} < {10} {0}\int_eval:n {#1}}
+\cs_new_protected:Npn \nwu_footer_group:nnn #1#2#3 {
+  \fp_set:Nn \l_nwu_group_left_fp {(#1-1)*\l_nwu_group_width_fp}
+  \prop_get:NnNTF \g_nwu_pages_prop {#2} \l_tmpa_tl
+    {\clist_set:NV \l_nwu_pages_clist \l_tmpa_tl}
+    {\clist_clear:N \l_nwu_pages_clist}
+  \tl_set:Nn \l_nwu_group_color_tl {NWUNavy}
+  \tl_clear:N \l_nwu_label_style_tl
+  \int_compare:nNnTF {#2} = {\NWU@group}
+    {
+      \tl_set:Nn \l_nwu_group_color_tl {NWUActive}
+      \tl_set:Nn \l_nwu_label_style_tl {\bfseries}
+    }
+    {
+      \clist_if_empty:NF \l_nwu_pages_clist
+        {
+          \int_compare:nNnT {\clist_item:Nn \l_nwu_pages_clist {-1}} < {\NWU@shipped+1}
+            {\tl_set:Nn \l_nwu_group_color_tl {NWUVisited}}
+        }
+    }
+  \path[fill=\l_nwu_group_color_tl] (\fp_use:N \l_nwu_group_left_fp,0)
+    rectangle (\fp_eval:n {#1*\l_nwu_group_width_fp},28);
+  \begin{pgfinterruptpicture}
+    \hbox_gset:Nn \l_nwu_label_box {\NWUFont{14}\l_nwu_label_style_tl #3}
+  \end{pgfinterruptpicture}
+  \dim_compare:nNnT {\box_wd:N \l_nwu_label_box} >
+    {\fp_eval:n {\l_nwu_group_width_fp*.58}bp}
+    {
+      \begin{pgfinterruptpicture}
+        \hbox_gset:Nn \l_nwu_label_box
+          {\resizebox{\fp_eval:n {\l_nwu_group_width_fp*.58}bp}{!}
+            {\box_use:N \l_nwu_label_box}}
+      \end{pgfinterruptpicture}
+    }
+  \fp_set:Nn \l_nwu_label_width_fp {\dim_to_fp:n {\box_wd:N \l_nwu_label_box}/1.00375}
+  \fp_set:Nn \l_nwu_pitch_fp {
+    min(9,(\l_nwu_group_width_fp-\l_nwu_label_width_fp-15) /
+      max(1,\clist_count:N \l_nwu_pages_clist))
+  }
+  \fp_set:Nn \l_nwu_radius_fp {min(2.4,.26*\l_nwu_pitch_fp)}
+  \fp_set:Nn \l_nwu_left_fp {
+    \l_nwu_group_left_fp + .5*(\l_nwu_group_width_fp-\l_nwu_label_width_fp
+      - \l_nwu_pitch_fp*\clist_count:N \l_nwu_pages_clist
+      - 7*min(1,\clist_count:N \l_nwu_pages_clist))
+  }
+  \node[anchor=west,inner~sep=0,text=white]
+    at (\fp_use:N \l_nwu_left_fp,14) {\box_use:N \l_nwu_label_box};
+  \fp_set:Nn \l_nwu_dot_x_fp
+    {\l_nwu_left_fp+\l_nwu_label_width_fp+7-.5*\l_nwu_pitch_fp}
+  \clist_map_inline:Nn \l_nwu_pages_clist {
+    \fp_add:Nn \l_nwu_dot_x_fp {\l_nwu_pitch_fp}
+    \int_compare:nNnTF {##1} = {\NWU@shipped+1}
+      {
+        \int_compare:nNnTF {#2} = {\NWU@group}
+          {\fill[white] (\fp_use:N \l_nwu_dot_x_fp,14) circle[radius=\fp_use:N \l_nwu_radius_fp bp];}
+          {\draw[NWUDot,line~width=.8bp] (\fp_use:N \l_nwu_dot_x_fp,14) circle[radius=\fp_use:N \l_nwu_radius_fp bp];}
+      }
+      {\draw[NWUDot,line~width=.8bp] (\fp_use:N \l_nwu_dot_x_fp,14) circle[radius=\fp_use:N \l_nwu_radius_fp bp];}
+  }
+}
+\cs_new_protected:Npn \NWUFooter {
+  \begin{tikzpicture}[x=1bp,y=-1bp,baseline=0bp]
+    \path[use~as~bounding~box] (0,0) rectangle (960,28);
+    \path[fill=NWUNavy] (0,0) rectangle (960,28);
+    \fp_set:Nn \l_nwu_group_width_fp {864/max(1,\seq_count:N \g_nwu_sections_seq)}
+    \seq_map_indexed_inline:Nn \g_nwu_sections_seq {\nwu_footer_group:nnn {##1} ##2}
+    \node[font=\NWUFont{14},text=white,inner~sep=0] at (912,14)
+      {\nwu_pad:n {\NWU@shipped+1}\ /\
+        \int_compare:nNnTF {\g_nwu_total_int}>{0}{\nwu_pad:n {\g_nwu_total_int}}{--}};
+  \end{tikzpicture}
+}
+\ExplSyntaxOff
+
+\newif\ifNWU@cover
+\newcommand\NWUHeader{%
+  \begin{tikzpicture}[x=1bp,y=-1bp,baseline=0bp]
+    \path[use as bounding box] (0,0) rectangle (960,38);
+    \path[fill=NWUBlue] (0,0) rectangle (960,38);
+    \ifNWU@cover
+      \node[anchor=west,inner sep=0] at (48,19){\includegraphics[width=104bp]{\NWUAssetDir/logo.png}};
+      \node[anchor=east,inner sep=0,text=white,font=\NWUFont{15}] at (912,19){\ifdefined\insertframetitle\insertframetitle\fi};
+    \else
+      \node[anchor=west,inner sep=0,text=white,font=\NWUFont{17}\bfseries] at (48,19){\ifdefined\insertframetitle\insertframetitle\fi};
+      \node[anchor=east,inner sep=0] at (912,19){\includegraphics[width=104bp]{\NWUAssetDir/logo.png}};
+    \fi
+  \end{tikzpicture}}
+\setbeamertemplate{headline}{\NWUHeader}
+\setbeamertemplate{footline}{\NWUFooter}
+\setbeamertemplate{headline continuation}{}
+
+% An explicit logical grid keeps the same design geometry on all systems.
+% x, y, width and height are measured in bp, with y increasing downwards.
+\newcommand\NWUCanvas[1]{%
+  \begin{tikzpicture}[remember picture,overlay,x=1bp,y=-1bp]
+    \begin{scope}[shift={(current page.north west)}]
+      #1
+    \end{scope}
+  \end{tikzpicture}}
+\NewDocumentCommand\NWUPanel{O{NWUPaleGray} m m m m}{%
+  \fill[fill=#1,rounded corners=14bp] (#2,#3) rectangle ({#2+#4},{#3+#5});}
+\NewDocumentCommand\NWULabel{O{} m m m m m +m}{%
+  \node[inner sep=0,outer sep=0,align=flush center,text width=#4bp,font=\NWUFont{#6},#1]
+    at ({#2+#4/2},{#3+#5/2}) {#7};}
+\newsavebox\NWU@paragraphbox
+\newcommand\NWU@paragraph[3]{%
+  \ifstrequal{#1}{auto}{%
+    \sbox\NWU@paragraphbox{\parbox[t]{#2bp}{\justifying #3\par}}%
+    \ifdim\dp\NWU@paragraphbox>.65\baselineskip
+      \parbox[t]{#2bp}{\rmfamily\justifying #3\par}%
+    \else
+      \usebox\NWU@paragraphbox
+    \fi
+  }{%
+    \parbox[t]{#2bp}{\ifstrequal{#1}{serif}{\rmfamily}{\sffamily}\justifying #3\par}}}
+\NewDocumentCommand\NWUParagraph{O{text=NWUMuted} O{auto} m m m m +m}{%
+  \node[anchor=north west,inner sep=0,outer sep=0,font=\NWUFont{#6},#1]
+    at (#3,#4) {\NWU@paragraph{#2}{#5}{#7}};}
+\NewDocumentCommand\NWUImage{m m m m}{%
+  \node[anchor=north west,inner sep=0,outer sep=0] at (#2,#3)
+    {\includegraphics[width=#4bp]{\NWUAssetDir/#1}};}
+\NewDocumentCommand\NWUImageIn{m m m m m}{%
+  \node[inner sep=0,outer sep=0] at ({#2+#4/2},{#3+#5/2})
+    {\includegraphics[width=#4bp,height=#5bp,keepaspectratio]{\NWUAssetDir/#1}};}
+\NewDocumentCommand\NWURule{O{NWULine} m m m}{%
+  \draw[#1,line width=.9bp] (#2,#3) -- ({#2+#4},#3);}
+\NewDocumentCommand\NWUArrow{O{NWUBlue} m m m m}{%
+  \draw[->,#1,line width=1.4bp,>=stealth] (#2,#3) -- (#4,#5);}
+
+\NewDocumentEnvironment{NWUSlide}{O{} m m +b}{%
+  \begin{frame}[t,#1]{#2}%
+    \NWUCanvas{%
+      \if\relax\detokenize{#3}\relax\else
+        \NWUParagraph[text=NWUInk,font=\NWUFont{25}\bfseries][sans]{48}{49}{864}{25}{#3}%
+      \fi
+      #4}%
+  \end{frame}}{}
+\NewDocumentEnvironment{NWUCoverSlide}{m +b}{%
+  \NWU@covertrue
+  \begin{frame}[t]{#1}%
+    \NWUCanvas{#2}%
+  \end{frame}}{}
+\NewDocumentCommand\NWUCover{O{68} m m m m}{%
+  \begin{NWUCoverSlide}{#2}
+    \begin{scope}
+      \clip (0,38) rectangle (960,512);
+      \NWUImage{cover.jpg}{0}{0}{960}
+      \fill[NWUNavy,opacity=.61] (0,38) rectangle (960,512);
+      \draw[white,opacity=.2,line width=2bp]
+        (715,33) .. controls (774,121) and (864,168) .. (966,186);
+      \draw[white,opacity=.28,line width=1.3bp]
+        (752,26) .. controls (817,115) and (897,150) .. (980,164);
+    \end{scope}
+    \path[draw=white,draw opacity=.21,fill=NWUInk,fill opacity=.62,
+      rounded corners=21bp] (82,154) rectangle (878,267);
+    \NWULabel[text=white,font=\NWUFont{#1}\bfseries]{88}{154}{784}{112}{#1}{#3}
+    \NWULabel[text=white!92]{75}{269}{810}{44}{25}{#4}
+    \NWULabel[text=white!88]{150}{315}{660}{48}{18}{#5}
+  \end{NWUCoverSlide}}

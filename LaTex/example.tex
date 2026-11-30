@@ -1,0 +1,349 @@
+% !TeX program = xelatex
+\documentclass[aspectratio=169]{beamer}
+\usepackage{nwu}
+\title{干旱区湖泊水量与盐度}
+\subtitle{多源遥感重建与气候响应}
+\author{谭振宇}
+\institute{AquaSenseRS（遥感水环境智能感知课题组）}
+\hypersetup{pdfauthor={谭振宇}}
+
+% Small helpers local to this report. The theme also works with ordinary frames.
+\newcommand\BoldLabel[7][NWUInk]{%
+  \NWULabel[text=#1,font=\NWUFont{#6}\bfseries]{#2}{#3}{#4}{#5}{#6}{#7}}
+\newcommand\Caption[4]{\NWUParagraph{#1}{#2}{#3}{13}{#4}}
+\newcommand\ContentsRow[6]{%
+  \NWUPanel[#2]{48}{#1}{864}{101}
+  \BoldLabel[#3]{66}{#1}{94}{101}{26}{#4}
+  \BoldLabel{166}{#1}{184}{101}{26}{#5}
+  \NWUParagraph[text=NWUMuted,anchor=west]{400}{#1+50.5}{483}{19}{#6}}
+\newcommand\RoadmapBlock[5]{%
+  \NWUPanel[#2]{48}{#1}{249}{126}
+  \NWUImageIn{#4}{62}{#1+22}{82}{82}
+  \BoldLabel[#3]{148}{#1}{135}{126}{19}{#5}}
+\newcommand\DataSource[7]{%
+  \NWUPanel[#2]{#1}{92}{278}{398}
+  \NWUImageIn{#4}{#1+22}{118}{234}{140}
+  \BoldLabel{#1+10}{269}{258}{43}{24}{#5}
+  \BoldLabel[#3]{#1+10}{316}{258}{32}{17}{#6}
+  \NWUParagraph{#1+23}{359}{232}{15}{#7}}
+\newcommand\FrameworkRow[7]{%
+  \NWUPanel[#2]{48}{#1}{147}{89}
+  \BoldLabel[#3]{48}{#1}{147}{89}{22}{#4}
+  \foreach \x/\caption in {210/#5,448/#6,686/#7}{%
+    \NWUPanel{\x}{#1}{226}{89}
+    \NWULabel{\x}{#1}{226}{89}{18}{\caption}}}
+\newcommand\Quadrant[6]{%
+  \NWUPanel[#3]{#1}{#2}{393}{126}
+  \BoldLabel{#1+16}{#2+12}{361}{52}{21}{#5}
+  \NWULabel[text=#4]{#1+16}{#2+66}{361}{35}{17}{#6}}
+\newcommand\ProcessCard[6]{%
+  \NWUPanel[#2]{#1}{92}{201}{306}
+  \BoldLabel[#3]{#1}{111}{201}{61}{30}{#4}
+  \BoldLabel{#1+12}{207}{177}{42}{21}{#5}
+  \NWUParagraph{#1+17}{265}{167}{17}{#6}}
+\newcommand\FigureColumn[6]{%
+  \NWUPanel[#2]{#1}{92}{278}{378}
+  \BoldLabel[#3]{#1}{110}{278}{32}{18}{#4}
+  \NWUImageIn{#5}{#1+22}{151}{234}{216}
+  \BoldLabel{#1+16}{394}{246}{52}{21}{#6}}
+\newcommand\TableCell[5]{\NWULabel[#1]{#2}{#3}{216}{#4}{17}{#5}}
+\newcommand\TableRow[5]{%
+  \TableCell{font=\NWUFont{17}\bfseries}{48}{#1}{65}{#2}%
+  \TableCell{}{264}{#1}{65}{#3}%
+  \TableCell{}{480}{#1}{65}{#4}%
+  \TableCell{}{696}{#1}{65}{#5}}
+\newcommand\CompareEntry[5]{%
+  \NWURule{#1+19}{#2}{386}
+  \BoldLabel[#3]{#1+18}{#2}{73}{75}{17}{#4}
+  \NWUParagraph[text=NWUMuted,anchor=west]{#1+101}{#2+38}{302}{17}{#5}}
+\newcommand\SymbolEntry[3]{%
+  \NWURule{648}{#1}{246}
+  \BoldLabel[NWUBlue]{650}{#1}{64}{69}{21}{#2}
+  \NWUParagraph[text=NWUInk,anchor=west]{724}{#1+34.5}{165}{16}{#3}}
+\newcommand\ConclusionEntry[5]{%
+  \NWUPanel[#2]{436}{#1}{476}{124}
+  \BoldLabel[#3]{445}{#1+20}{66}{44}{25}{#4}
+  \NWUParagraph[text=NWUInk, font=\NWUFont{21}\bfseries]{515}{#1+20}{376}{21}{#5}}
+\newcommand\LimitationRow[3]{%
+  \NWUPanel{48}{#1}{410}{92}
+  \NWULabel{56}{#1}{394}{92}{18}{#2}
+  \NWUArrow{474}{#1+46}{497}{#1+46}
+  \NWUPanel[NWUPaleGreen]{514}{#1}{398}{92}
+  \NWUParagraph[text=NWUGreen, anchor=west]{534}{#1+46}{356}{17}{#3}}
+\newcommand\TimelineCard[6]{%
+  \BoldLabel[#3]{#1}{111}{205}{40}{18}{#4}
+  \fill[#3] ({#1+102.5},170) circle[radius=4bp];
+  \NWUPanel[#2]{#1}{191}{205}{299}
+  \BoldLabel[#3]{#1+10}{246}{185}{50}{24}{#5}
+  \NWUParagraph{#1+17}{321}{171}{17}{#6}}
+
+\begin{document}
+
+% 01 / 封面
+\NWUCover{2026.11.29 / 西安}{干旱区湖泊水量与盐度}{多源遥感重建与气候响应}
+  {报告人 / \insertauthor\\[3bp]\insertinstitute}
+
+% 02 / 目录
+\begin{NWUSlide}{报告目录}{}
+  \ContentsRow{55}{NWUPaleBlue}{NWUBlue}{01}{研究背景}{水量与盐度的协同观测}
+  \ContentsRow{166}{NWUPaleGreen}{NWUGreen}{02}{数据与方法}{观测约束、重建流程与误差传播}
+  \ContentsRow{277}{NWUPaleGold}{NWUGold}{03}{结果分析}{水盐协同变化及其气候解释}
+  \ContentsRow{388}{NWUPaleGray}{NWUMuted}{04}{结论与展望}{适用条件、局限与区域推广}
+\end{NWUSlide}
+
+\section{研究背景}
+
+% 03 / 研究问题
+\begin{NWUSlide}{研究问题}{}
+  \NWUPanel[NWUPaleBlue]{48}{55}{411}{435}
+  \BoldLabel[NWUBlue]{68}{127}{371}{45}{17}{01 / 研究背景}
+  \BoldLabel{66}{188}{375}{54}{34}{水量变化如何}
+  \BoldLabel[NWUBlue]{67}{243}{373}{60}{39}{重塑湖泊盐度？}
+  \NWULabel[text=NWUMuted]{70}{327}{367}{50}{17}{共同解释水量变化与盐分积累。}
+  \NWUImageIn{contours.png}{473}{55}{439}{435}
+\end{NWUSlide}
+
+\section{数据与方法}
+
+% 04 / 研究路线
+\begin{NWUSlide}{研究路线}{多源遥感联合重建湖泊水量与盐度}
+  \RoadmapBlock{92}{NWUPaleBlue}{NWUBlue}{shoreline.png}{历史岸线提取}
+  \RoadmapBlock{228}{NWUPaleGreen}{NWUGreen}{basin.png}{湖泊水量重建}
+  \RoadmapBlock{364}{NWUPaleGold}{NWUGold}{salinity.png}{盐度时序反演}
+  \NWUPanel{313}{92}{599}{398}
+  \NWUImageIn{layered.png}{329}{108}{567}{344}
+  \NWULabel[text=NWUMuted]{636}{450}{248}{34}{17}{多源遥感重建示意}
+\end{NWUSlide}
+
+% 05 / 数据来源
+\begin{NWUSlide}{数据来源}{三类遥感观测分别约束湖泊重建的关键变量}
+  \DataSource{48}{NWUPaleBlue}{NWUBlue}{shoreline.png}{光学影像}{约束湖泊边界}{从多时相水体掩膜提取岸线。}
+  \DataSource{341}{NWUPaleGreen}{NWUGreen}{basin.png}{卫星测高}{约束水位与湖盆几何}{用水位与湖盆地形建立面积–水位关系。}
+  \DataSource{634}{NWUPaleGold}{NWUGold}{salinity.png}{地面采样与光谱}{约束盐度反演}{用同步样本拟合光谱与盐度关系，再开展独立验证。}
+\end{NWUSlide}
+
+% 06 / 重建框架
+\begin{NWUSlide}{重建框架}{从观测输入到联合重建的三层结构}
+  \FrameworkRow{92}{NWUPaleBlue}{NWUBlue}{观测层}{历史岸线}{测高水位}{盐度样本}
+  \NWUArrow{559}{184}{559}{213}
+  \FrameworkRow{216}{NWUPaleGreen}{NWUGreen}{表征层}{几何关系}{水量序列}{盐度序列}
+  \NWUArrow{559}{309}{559}{338}
+  \FrameworkRow{341}{NWUPaleGold}{NWUGold}{输出层}{水盐协同轨迹}{气候敏感性}{不确定性范围}
+  \Caption{48}{463}{864}{观测经时空配准后进入统一框架，重建结果随不确定性一并输出。}
+\end{NWUSlide}
+
+\section{结果分析}
+
+% 07 / 水盐变化类型
+\begin{NWUSlide}{水盐变化类型}{用水量与盐度变化的方向划分协同类型}
+  \NWULabel[text=NWUMuted]{45}{90}{94}{30}{14}{盐度变化}
+  \BoldLabel[NWUBlue]{50}{124}{66}{126}{18}{升高}
+  \BoldLabel[NWUBlue]{50}{265}{66}{126}{18}{降低}
+  \Quadrant{117}{124}{NWUPaleBlue}{NWUBlue}{水量减少 · 盐度升高}{检验蒸发与浓缩作用}
+  \Quadrant{519}{124}{NWUPaleGold}{NWUGold}{水量增加 · 盐度升高}{检验盐分输入与交换}
+  \Quadrant{117}{265}{NWUPaleGreen}{NWUGreen}{水量减少 · 盐度降低}{检验排盐与淡水补给}
+  \Quadrant{519}{265}{NWUPaleGray}{NWUMuted}{水量增加 · 盐度降低}{检验淡水稀释与补给}
+  \BoldLabel[NWUBlue]{215}{397}{141}{41}{17}{减少}
+  \BoldLabel[NWUBlue]{672}{397}{141}{41}{17}{增加}
+  \NWULabel[text=NWUMuted]{425}{397}{147}{41}{15}{水量变化}
+  \Caption{48}{462}{864}{四象限表示变化方向。框内列出各情景可检验的过程。}
+\end{NWUSlide}
+
+% 08 / 分析流程
+\begin{NWUSlide}{分析流程}{从水盐变化识别到驱动解释}
+  \ProcessCard{48}{NWUPaleBlue}{NWUBlue}{01}{提取趋势}{分别估计水量与盐度的变化方向。}
+  \ProcessCard{269}{NWUPaleGreen}{NWUGreen}{02}{划分类型}{基于双指标变化方向识别水盐类型。}
+  \ProcessCard{490}{NWUPaleGold}{NWUGold}{03}{比较驱动}{比较气候、水文与人类活动指标。}
+  \ProcessCard{711}{NWUPaleGray}{NWUMuted}{04}{检验稳健性}{评估时段、阈值和观测误差的影响。}
+  \foreach \x in {249,470,691}{\NWUArrow{\x+3}{228}{\x+17}{228}}
+  \NWUPanel[NWUPaleBlue]{48}{413}{864}{77}
+  \NWUParagraph[text=NWUBlue,font=\NWUFont{17}\bfseries,anchor=west]{66}{451.5}{828}{17}
+    {输出各类湖泊的代表性轨迹、候选驱动及其证据强度。}
+\end{NWUSlide}
+
+% 09 / 岸线与湖盆
+\begin{NWUSlide}{岸线与湖盆}{岸线位置与湖盆坡度共同影响水量变化}
+  \NWUImageIn{contours-wide.png}{48}{92}{510}{366}
+  \NWUPanel[NWUPaleBlue]{574}{92}{338}{175}
+  \BoldLabel[NWUBlue]{588}{109}{310}{52}{22}{岸线位置}
+  \NWUParagraph{598}{170}{290}{18}{对比实线与虚线，识别湖泊边界变化。}
+  \NWUPanel[NWUPaleGreen]{574}{283}{338}{175}
+  \BoldLabel[NWUGreen]{588}{300}{310}{52}{22}{湖盆梯度}
+  \NWUParagraph{598}{361}{290}{18}{由湖盆等深线判断面积变化如何传递到水量。}
+  \Caption{48}{473}{864}{图1\quad 代表性湖泊岸线与湖盆示意}
+\end{NWUSlide}
+
+% 10 / 空间变量对照
+\begin{NWUSlide}{空间变量对照}{同一湖泊的岸线、地形与盐度场}
+  \FigureColumn{48}{NWUPaleBlue}{NWUBlue}{(a)}{shoreline.png}{历史与现状岸线}
+  \FigureColumn{341}{NWUPaleGreen}{NWUGreen}{(b)}{basin.png}{湖盆等深线}
+  \FigureColumn{634}{NWUPaleGold}{NWUGold}{(c)}{salinity.png}{相对盐度场}
+  \Caption{48}{482}{864}{图2\quad 同一湖泊轮廓下的三类变量示意。正式制图时统一投影、比例尺与子图范围。}
+\end{NWUSlide}
+
+% 11 / 时间序列。曲线及区间均为本例的矢量示意。
+\begin{NWUSlide}{时间序列}{水量变化轨迹与估计不确定性}
+  \NWUPanel{48}{92}{548}{398}
+  \NWULabel[text=NWUMuted]{66}{103}{122}{28}{16}{相对水量}
+  \draw[NWUMuted,line width=.8bp] (94,153) -- (94,425) -- (565,425);
+  \path[fill=NWUActive!21]
+    (96,332) .. controls (175,335) and (174,276) .. (258,291)
+    .. controls (359,313) and (323,246) .. (403,251)
+    .. controls (462,250) and (472,179) .. (565,215)
+    -- (565,261)
+    .. controls (485,230) and (469,295) .. (405,298)
+    .. controls (331,292) and (360,361) .. (256,332)
+    .. controls (177,312) and (167,384) .. (96,375) -- cycle;
+  \draw[NWUActive,line width=3bp]
+    (96,354) .. controls (164,364) and (175,297) .. (257,311)
+    .. controls (358,333) and (334,268) .. (404,274)
+    .. controls (469,274) and (479,204) .. (565,238);
+  \Caption{74}{451}{400}{示意曲线，未使用实测数据。}
+  \NWULabel[text=NWUMuted]{515}{440}{61}{37}{14}{时间}
+  \NWUPanel[NWUPaleGreen]{612}{92}{300}{187}
+  \BoldLabel[NWUGreen]{626}{101}{272}{54}{22}{先看长期趋势}
+  \NWUParagraph{635}{160}{254}{18}{估计轨迹总体上升，后段增速趋缓。}
+  \draw[NWUGreen,line width=2.3bp] (637,245) -- (663,245);
+  \NWULabel[text=NWUGreen]{668}{226}{142}{37}{16}{实线 · 估计轨迹}
+  \NWUPanel[NWUPaleGold]{612}{294}{300}{196}
+  \BoldLabel[NWUGold]{626}{303}{272}{54}{22}{再看不确定性}
+  \NWUParagraph{635}{362}{254}{18}{短期起伏未必改变长期趋势。阴影越宽，估计越不确定。}
+  \path[fill=NWUActive!21] (637,449) rectangle (663,460);
+  \NWULabel[text=NWUGold]{668}{435}{165}{39}{16}{阴影 · 不确定性带}
+\end{NWUSlide}
+
+% 12 / 表格
+\begin{NWUSlide}{数据与变量}{主要数据来源与重建用途}
+  \NWUPanel[NWUBlue]{48}{92}{864}{67}
+  \foreach \x/\caption in {48/数据类型,264/核心变量,480/空间表达,696/主要用途}{%
+    \BoldLabel[white]{\x}{92}{216}{67}{19}{\caption}}
+  \foreach \y in {167,234,301,368}{\NWUPanel{48}{\y}{864}{65}}
+  \TableRow{167}{多时相光学影像}{水体边界}{影像栅格}{提取历史岸线}
+  \TableRow{234}{卫星测高}{水位}{沿轨点或湖泊水位}{约束水量变化}
+  \TableRow{301}{现场采样}{盐度}{站点}{反演与验证}
+  \TableRow{368}{再分析资料}{降水与蒸发}{气象栅格}{解释气候响应}
+  \Caption{48}{470}{864}{表1\quad 观测变量与重建环节的对应关系。}
+\end{NWUSlide}
+
+% 13 / 方案比较
+\begin{NWUSlide}{方案比较}{逐变量重建与水盐联合表征}
+  \NWUPanel{48}{92}{424}{398}
+  \NWUPanel[NWUPaleGreen]{488}{92}{424}{398}
+  \BoldLabel[NWUMuted]{62}{109}{396}{58}{26}{逐变量重建}
+  \BoldLabel[NWUGreen]{502}{109}{396}{58}{26}{水盐联合表征}
+  \CompareEntry{48}{178}{NWUMuted}{输入}{分别使用各变量对应的观测数据。}
+  \CompareEntry{48}{267}{NWUMuted}{输出}{输出独立的水量或盐度时间序列。}
+  \CompareEntry{48}{356}{NWUMuted}{适用}{适合单变量趋势分析与质量检查。}
+  \CompareEntry{488}{178}{NWUGreen}{输入}{使用对齐后的水量与盐度序列。}
+  \CompareEntry{488}{267}{NWUGreen}{输出}{输出联合变化轨迹与变化类型。}
+  \CompareEntry{488}{356}{NWUGreen}{适用}{适合识别同步变化与水盐错配。}
+\end{NWUSlide}
+
+% 14 / 公式与符号
+\begin{NWUSlide}{水量估算}{用面积–水位关系估算水量变化}
+  \NWUPanel[NWUPaleBlue]{48}{92}{565}{398}
+  \NWUPanel{629}{92}{283}{398}
+  \BoldLabel{65}{111}{531}{55}{24}{水量变化的积分表达}
+  \NWULabel[text=NWUBlue]{75}{192}{511}{124}{42}
+    {$\displaystyle \Delta V=\int_{h_1}^{h_2} A(h)\,\mathrm{d}h$}
+  \NWUParagraph{80}{386}{498}{18}{在两个水位之间，对湖泊面积随高程的变化积分。}
+  \BoldLabel{647}{111}{247}{55}{23}{符号释义}
+  \SymbolEntry{172}{$\Delta V$}{水量变化}
+  \SymbolEntry{246}{$h_1,h_2$}{两期湖泊水位}
+  \SymbolEntry{320}{$A(h)$}{水位为 $h$ 时的湖泊面积}
+\end{NWUSlide}
+
+\section{结论与展望}
+
+% 15 / 结论
+\begin{NWUSlide}{主要结论}{湖泊水量与盐度变化需要协同解释}
+  \NWUPanel[NWUBlue]{48}{92}{372}{398}
+  \BoldLabel[white]{67}{183}{334}{62}{34}{岸线、水位和盐度}
+  \BoldLabel[white]{62}{241}{344}{57}{34}{需要协同解释}
+  \NWUParagraph[text=white!91]{73}{337}{322}{18}{同一湖泊的几何变化与水盐过程相互关联。}
+  \ConclusionEntry{92}{NWUPaleBlue}{NWUBlue}{01}{岸线约束面积变化}
+  \ConclusionEntry{229}{NWUPaleGreen}{NWUGreen}{02}{水位约束水量重建}
+  \ConclusionEntry{366}{NWUPaleGold}{NWUGold}{03}{盐度提供水质视角}
+  \NWUParagraph{515}{153}{376}{16}{从同一时空基准提取历年水体范围。}
+  \NWUParagraph{515}{290}{376}{16}{结合水位和几何关系估计水量变化。}
+  \NWUParagraph{515}{427}{376}{16}{用样本检验盐度变化及其与水量的关系。}
+\end{NWUSlide}
+
+% 16 / 局限与展望
+\begin{NWUSlide}{局限与展望}{当前局限与下一步工作}
+  \NWUPanel[NWUPaleGold]{48}{92}{410}{61}
+  \BoldLabel[NWUGold]{56}{92}{394}{61}{24}{当前局限}
+  \NWUPanel[NWUBlue]{514}{92}{398}{61}
+  \BoldLabel[white]{528}{92}{370}{61}{24}{下一步工作}
+  \LimitationRow{171}{盐度样本的季节覆盖不足}{补充枯水期与丰水期同步观测。}
+  \LimitationRow{284}{部分湖泊缺少独立水深数据}{引入测深观测核验湖盆几何。}
+  \LimitationRow{397}{不同湖泊的反演关系可能变化}{检验跨湖泊迁移并报告误差范围。}
+\end{NWUSlide}
+
+% 17 / 研究计划
+\begin{NWUSlide}{研究计划}{研究实施计划}
+  \NWURule{150.5}{170}{659}
+  \TimelineCard{48}{NWUPaleBlue}{NWUBlue}{准备}{数据盘点}{建立研究区与观测目录}
+  \TimelineCard{268}{NWUPaleGreen}{NWUGreen}{第一阶段}{序列构建}{整理岸线、水位与盐度}
+  \TimelineCard{488}{NWUPaleGold}{NWUGold}{第二阶段}{协同分析}{识别类型与候选驱动}
+  \TimelineCard{707}{NWUPaleGray}{NWUMuted}{第三阶段}{验证与发布}{汇总结果与不确定性}
+\end{NWUSlide}
+
+% 18 / 参考文献，DOI 可点击。
+\begin{NWUSlide}{参考文献}{数据来源与参考文献}
+  \NWUPanel{48}{92}{300}{398}
+  \BoldLabel{65}{112}{266}{61}{23}{数据与说明}
+  \NWUParagraph{75}{206}{248}{17}{追踪影像与测高产品版本。}
+  \NWUParagraph{75}{287}{248}{17}{记录投影、空间分辨率和时段。}
+  \NWUParagraph{75}{368}{248}{17}{公开研究区范围和预处理流程。}
+  \NWUPanel[NWUPaleBlue]{364}{92}{548}{190}
+  \NWUParagraph{386}{117}{504}{17}{Pekel, J.-F. et al. (2016). High-resolution mapping of global surface water and its long-term changes. \emph{Nature}, 540, 418–422.}
+  \NWUParagraph[text=NWUBlue]{386}{225}{504}{15}{\href{https://doi.org/10.1038/nature20584}{DOI 10.1038/nature20584}}
+  \NWUPanel[NWUPaleGreen]{364}{300}{548}{190}
+  \NWUParagraph{386}{325}{504}{17}{Messager, M. L. et al. (2016). Estimating the volume and age of water stored in global lakes using a geo-statistical approach. \emph{Nature Communications}, 7, 13603.}
+  \NWUParagraph[text=NWUBlue]{386}{433}{504}{15}{\href{https://doi.org/10.1038/ncomms10343}{DOI 10.1038/ncomms10343}}
+\end{NWUSlide}
+
+% 19 / 组件示例
+\begin{NWUSlide}{版式组件}{组件总览：卡片、列表、指标、提示和图例}
+  \NWUPanel{48}{92}{424}{191}
+  \NWUPanel[NWUPaleGold]{488}{92}{424}{191}
+  \NWUPanel[NWUPaleBlue]{48}{299}{424}{191}
+  \NWUPanel[NWUPaleGreen]{488}{299}{424}{191}
+  \BoldLabel{62}{103}{396}{50}{22}{分组卡片}
+  \BoldLabel[NWUGold]{502}{103}{396}{50}{22}{指标卡与提示}
+  \BoldLabel[NWUBlue]{62}{309}{396}{50}{22}{项目列表}
+  \BoldLabel[NWUGreen]{502}{309}{396}{50}{22}{图例与图注}
+  \NWUPanel[NWUPaleBlue]{72}{160}{103}{35}
+  \NWUPanel[NWUPaleGreen]{207}{160}{103}{35}
+  \NWUPanel[NWUPaleGold]{342}{160}{103}{35}
+  \BoldLabel[NWUBlue]{72}{160}{103}{35}{15}{观测输入}
+  \BoldLabel[NWUGreen]{207}{160}{103}{35}{15}{数据融合}
+  \BoldLabel[NWUGold]{342}{160}{103}{35}{15}{重建输出}
+  \NWUArrow{180}{177.5}{201}{177.5}
+  \NWUArrow{315}{177.5}{336}{177.5}
+  \NWUParagraph{72}{222}{374}{15}{横向标签、箭头与流程节点。}
+  \BoldLabel[NWUGold]{513}{148}{46}{53}{29}{3}
+  \NWULabel[text=NWUGold]{563}{148}{148}{53}{17}{类观测约束}
+  \NWUParagraph{514}{222}{374}{15}{比较不同湖泊前，先统一时间基准。}
+  \foreach \y/\caption in {372/统一时间窗口,410/检查空间对齐,448/报告观测不确定性}{%
+    \fill[NWUBlue] (76,\y+10) circle[radius=2.5bp];
+    \NWUParagraph{89}{\y}{350}{16}{\caption}}
+  \draw[NWUBlue,line width=2bp] (515,380) -- (551,380);
+  \draw[NWUGreen,line width=2bp,dashed] (515,419) -- (551,419);
+  \NWULabel[text=NWUMuted]{559}{363}{116}{35}{16}{当前岸线}
+  \NWULabel[text=NWUMuted]{559}{402}{116}{35}{16}{历史岸线}
+  \NWUParagraph{515}{453}{374}{15}{图注保持与图幅左侧对齐。}
+\end{NWUSlide}
+
+% 20 / 结束
+\NWUUnsectioned
+\begin{NWUSlide}{报告结束}{}
+  \NWUImageIn{closing.png}{48}{88}{454}{391}
+  \BoldLabel[NWUBlue]{502}{168}{384}{103}{48}{感谢聆听}
+  \NWULabel[text=NWUInk]{502}{275}{384}{51}{22}{欢迎提问与讨论}
+  \NWULabel[text=NWUMuted]{502}{329}{384}{44}{16}
+    {联系 / \href{mailto:tanzehnyu@nwu.edu.cn}{tanzehnyu@nwu.edu.cn}}
+\end{NWUSlide}
+
+\end{document}
