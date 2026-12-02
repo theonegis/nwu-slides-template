@@ -3,7 +3,7 @@
 #let sections = ("研究背景", "数据与方法", "结果分析", "结论与展望")
 #let presenter = "谭振宇"
 #let team = "AquaSenseRS（遥感水环境智能感知课题组）"
-#let email = "tanzehnyu@nwu.edu.cn"
+#let email = "tanzhenyu@nwu.edu.cn"
 #show: deck.with(
   sections: sections,
   config-info(title: [干旱区湖泊水量与盐度], author: presenter),
