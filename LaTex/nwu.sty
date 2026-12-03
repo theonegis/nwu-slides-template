@@ -12,7 +12,6 @@
 
 \geometry{paperwidth=960bp,paperheight=540bp}
 \setbeamertemplate{navigation symbols}{}
-\setbeamertemplate{frametitle}{}
 \setbeamersize{text margin left=48bp,text margin right=48bp}
 \usefonttheme{professionalfonts}
 
@@ -69,6 +68,41 @@
 \newcommand\NWUAssetDir{../Resources/assets}
 \newcommand\NWUSetAssetDir[1]{\renewcommand\NWUAssetDir{#1}}
 \newcommand\NWUFont[1]{\sffamily\fontsize{#1bp}{\dimexpr#1bp*13/10\relax}\selectfont}
+\newif\ifNWU@canvas
+\AddToHook{env/beamer@frameslide/begin}{%
+  \ifNWU@canvas\else\NWUFont{22}\fi}
+\setbeamertemplate{frametitle}{%
+  \ifNWU@canvas\else
+    \vskip14bp%
+    {\NWUFont{32}\bfseries\color{NWUInk}\insertframetitle\par}%
+    \ifx\insertframesubtitle\@empty\else
+      \vskip4bp{\NWUFont{19}\color{NWUMuted}\insertframesubtitle\par}%
+    \fi
+    \vskip8bp%
+  \fi}
+\setbeamertemplate{itemize item}{\textcolor{NWUBlue}{\textbullet}}
+
+% A card grows with its content at the current line width.
+\NewDocumentCommand\NWUCard{O{NWUPaleBlue} m +m}{%
+  \par\addvspace{12bp}\noindent
+  \begin{tikzpicture}
+    \node[inner sep=0pt,outer sep=0pt,rounded corners=14bp,fill=#1]
+      {\begin{minipage}{\linewidth}
+        \vspace*{18bp}%
+        \noindent\hspace*{22bp}\begin{minipage}{\dimexpr\linewidth-44bp\relax}
+          {\NWUFont{25}\bfseries\color{NWUBlue}\centering #2\par}%
+          \vspace{10bp}%
+          {\NWUFont{20}\color{NWUMuted}\justifying #3\par}%
+        \end{minipage}\par
+        \vspace*{18bp}%
+      \end{minipage}};
+  \end{tikzpicture}\par}
+\NewDocumentCommand\NWUTwoColumns{+m +m}{%
+  \begin{columns}[onlytextwidth,T]
+    \begin{column}{.485\textwidth}#1\end{column}
+    \begin{column}{.485\textwidth}#2\end{column}
+  \end{columns}}
+
 
 \newcount\NWU@shipped
 \def\NWU@group{0}
@@ -196,7 +230,10 @@
       \node[anchor=west,inner sep=0] at (48,19){\includegraphics[width=104bp]{\NWUAssetDir/logo.png}};
       \node[anchor=east,inner sep=0,text=white,font=\NWUFont{15}] at (912,19){\ifdefined\insertframetitle\insertframetitle\fi};
     \else
-      \node[anchor=west,inner sep=0,text=white,font=\NWUFont{17}\bfseries] at (48,19){\ifdefined\insertframetitle\insertframetitle\fi};
+      \node[anchor=west,inner sep=0,text=white,font=\NWUFont{17}\bfseries] at (48,19){%
+        \ifNWU@canvas\insertframetitle\else
+          \ifnum\NWU@group>0 \insertsectionhead\else\ifdefined\insertframetitle\insertframetitle\fi\fi
+        \fi};
       \node[anchor=east,inner sep=0] at (912,19){\includegraphics[width=104bp]{\NWUAssetDir/logo.png}};
     \fi
   \end{tikzpicture}}
@@ -243,6 +280,7 @@
   \draw[->,#1,line width=1.4bp,>=stealth] (#2,#3) -- (#4,#5);}
 
 \NewDocumentEnvironment{NWUSlide}{O{} m m +b}{%
+  \NWU@canvastrue
   \begin{frame}[t,#1]{#2}%
     \NWUCanvas{%
       \if\relax\detokenize{#3}\relax\else
@@ -251,7 +289,7 @@
       #4}%
   \end{frame}}{}
 \NewDocumentEnvironment{NWUCoverSlide}{m +b}{%
-  \NWU@covertrue
+  \NWU@covertrue\NWU@canvastrue
   \begin{frame}[t]{#1}%
     \NWUCanvas{#2}%
   \end{frame}}{}

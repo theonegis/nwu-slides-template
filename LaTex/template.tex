@@ -1,38 +1,36 @@
 % !TeX program = xelatex
 \documentclass[aspectratio=169]{beamer}
 \usepackage{nwu}
-% \NWUSetFont{Noto Sans CJK SC}
-% \NWUSetAssetDir{../Resources/assets}
+
 \title{报告题目}
 \author{姓名}
-\begin{document}
 
+\begin{document}
 \NWUCover{日期 / 地点}{报告题目}{报告副标题}{报告人 / 姓名}
 
-% 普通 Beamer \section{章节名} 自动建立页脚分组。
-% 可用 \section[较短页脚名]{完整章节名} 设置短标题。
-\section{第一章}
-\begin{NWUSlide}{页眉栏目}{本页标题}
-  \NWUPanel[NWUPaleBlue]{48}{92}{424}{398}
-  \NWUPanel[NWUPaleGreen]{488}{92}{424}{398}
-  \NWULabel[text=NWUBlue, font=\NWUFont{25}\bfseries]{70}{118}{380}{45}{25}{标签}
-  \NWUParagraph{82}{186}{356}{19}{在这里填写说明文字。多行句子按两端对齐。}
-  \NWULabel[text=NWUGreen, font=\NWUFont{25}\bfseries]{510}{118}{380}{45}{25}{标签}
-  \NWUParagraph{522}{186}{356}{19}{在这里填写另一部分内容。可用 NWUImageIn 在指定矩形中放置图像。}
-\end{NWUSlide}
+\section{研究背景}
 
-\section{第二章}
-\begin{NWUSlide}{页眉栏目}{本页标题}
-  \NWUPanel{48}{92}{864}{398}
-  \NWULabel{76}{124}{808}{38}{24}{标签}
-  \NWUParagraph{88}{189}{784}{19}{在这里填写正文内容。需要更多版式时，可以直接复用 example.tex 中的页面结构。}
-\end{NWUSlide}
+\begin{frame}{为什么研究这个问题？}
+  \begin{itemize}
+    \item 介绍研究对象和已有认识。
+    \item 提出本报告要回答的问题。
+  \end{itemize}
 
-% 封面前默认未分章。使用该命令将后续页面移出章节页数。
+  \NWUCard{本页要点}{用一句话写出你希望听众记住的内容。}
+\end{frame}
+
+\section{研究方法}
+
+\begin{frame}{数据与方法}
+  \NWUTwoColumns
+    {\NWUCard{数据来源}{说明所使用的资料、研究区或样本范围。}}
+    {\NWUCard[NWUPaleGreen]{分析方法}{说明处理步骤和结果验证方法。}}
+
+  \NWUCard[NWUPaleGold]{课堂提问}{如果数据覆盖不全，哪些结论需要重新检验？}
+\end{frame}
+
 \NWUUnsectioned
-\begin{NWUSlide}{报告结束}{}
-  \NWUImageIn{closing.png}{48}{89}{454}{390}
-  \NWULabel[text=NWUBlue,font=\NWUFont{46}\bfseries]{502}{171}{384}{105}{46}{感谢聆听}
-  \NWULabel{502}{279}{384}{51}{22}{欢迎提问与讨论}
-\end{NWUSlide}
+\begin{frame}{报告结束}
+  \NWUCard{感谢聆听}{欢迎提问与讨论。}
+\end{frame}
 \end{document}

@@ -1,24 +1,26 @@
 # 西北大学学术幻灯片模板
 
-用于制作组会、开题答辩和学术报告的 16:9 幻灯片。模板包含西北大学校标、校园照片和章节进度条，提供 LaTeX（Beamer）和 Typst（Touying）两个版本。
+用于制作课堂课件、组会报告和学术答辩的 16:9 幻灯片模板。LaTeX 和 Typst 两个版本都包含西北大学校标、封面、正文样式与章节进度条。写好章节、标题和内容即可生成幻灯片。
 
-| 版本 | 开始写自己的报告 | 20 页示例源码 | PDF 预览 |
+| 版本 | 起始模板 | 课堂示例源码 | PDF 预览 |
 | --- | --- | --- | --- |
-| LaTeX | [template.tex](LaTex/template.tex) | [example.tex](LaTex/example.tex) | [LaTeX PDF](LaTex/NWU-LaTeX-example.pdf) |
-| Typst | [template.typ](Typst/template.typ) | [NWU-example.typ](Typst/NWU-example.typ) | [Typst PDF](Typst/NWU-example-typst.pdf) |
+| LaTeX / Beamer | [template.tex](LaTex/template.tex) | [example.tex](LaTex/example.tex) | [LaTeX 课堂示例](LaTex/NWU-LaTeX-example.pdf) |
+| Typst / Touying | [template.typ](Typst/template.typ) | [NWU-example.typ](Typst/NWU-example.typ) | [Typst 课堂示例](Typst/NWU-example-typst.pdf) |
 
-## 1. 下载模板
+两套 **20 页《时空大数据与人工智能》课件**使用同一教学案例。从城市地表温度缺测出发，依次介绍数据表征、模型比较、时空验证和上机练习。课堂示意图使用合成数据。
 
-克隆仓库，或从 GitHub 的 **Code → Download ZIP** 下载并解压。保留 [LaTex/](LaTex/)、[Typst/](Typst/) 和 [Resources/](Resources/) 的相对位置，两个版本都需要读取 [Resources/assets/](Resources/assets/) 中的图片。
+## 下载
 
 ```sh
 git clone https://github.com/theonegis/nwu-slides-template.git
 cd nwu-slides-template
 ```
 
-## 2. 用 LaTeX 制作幻灯片
+也可以从 GitHub 的 **Code → Download ZIP** 下载。解压后，保留 `LaTex/`、`Typst/` 和 `Resources/` 的相对位置，编译时会用到 `Resources/assets/` 中的校标、照片和示意图。
 
-安装 TeX Live 或 MacTeX，确保包含 XeLaTeX、Beamer、CTeX、TikZ 和 latexmk。从仓库根目录执行：
+## LaTeX 快速开始
+
+安装 TeX Live 或 MacTeX，确保包含 XeLaTeX、Beamer、CTeX、TikZ 和 latexmk。从仓库根目录运行：
 
 ```sh
 cd LaTex
@@ -26,104 +28,81 @@ cp template.tex my-talk.tex
 latexmk -xelatex -outdir=build my-talk.tex
 ```
 
-打开 `LaTex/build/my-talk.pdf`。编辑 `LaTex/my-talk.tex` 后，在 `LaTex/` 下重新执行编译命令。项目的 `latexmkrc` 会帮助 XeLaTeX 查找新版 macOS 的系统苹方字体。
+打开 `LaTex/build/my-talk.pdf`。改好源文件后，在同一目录重新编译。运行 `latexmk -xelatex -outdir=build example.tex` 可生成完整示例。`latexmkrc` 可帮助 XeLaTeX 找到新版 macOS 的苹方字体。
 
-下面是一份可保存为 `LaTex/my-talk.tex` 的最小示例。`\NWUCover` 的四个参数依次是日期与地点、标题、副标题和报告人。`NWUSlide` 的两个参数分别是蓝色页眉中的栏目名和正文区的大标题。
+用 `\section` 分章，用普通 `frame` 写每页。模板会处理页边距、标题、列表和字号。下面的代码可以直接存为 `LaTex/my-talk.tex`。
 
 ```latex
 \documentclass[aspectratio=169]{beamer}
 \usepackage{nwu}
-
 \begin{document}
-\NWUCover{日期 / 西安}{我的学术报告}{研究方向与主要发现}{报告人 / 姓名}
 
-\section{研究背景}
-\begin{NWUSlide}{研究背景}{为什么研究这个问题}
-  \NWUPanel[NWUPaleBlue]{48}{92}{864}{398}
-  \NWULabel{72}{190}{816}{56}{28}{研究问题}
-  \NWUParagraph{96}{268}{768}{22}{在这里介绍研究对象、现有证据与尚待解决的问题。}
-\end{NWUSlide}
+\NWUCover{日期 / 西安}{时空大数据与人工智能}{课堂案例}{授课教师 / 姓名}
 
-\NWUUnsectioned
-\begin{NWUSlide}{报告结束}{}
-  \NWULabel{48}{110}{864}{300}{48}{感谢聆听}
-\end{NWUSlide}
+\section{课程导入}
+\begin{frame}{为什么要整块留出一个街区？}
+  \begin{itemize}
+    \item 相邻像元的温度往往相近。
+    \item 把一个街区留给测试，检验模型能否用于新区域。
+  \end{itemize}
+  \NWUCard{想一想}{如果要应用到未见日期，应该怎样划分训练和测试？}
+\end{frame}
+
 \end{document}
 ```
 
-- 用 `\section{章节名}` 开启新章节。每个 `NWUSlide` 定义一页正文。用 `\section[短名]{完整章名}` 可缩短页脚中的章节标签。
-- 用 `\NWUPanel` 绘制卡片背景，`\NWULabel` 放置居中的标题或标签，`\NWUParagraph` 排版段落。将自己的图放入 `Resources/assets/` 后，可用 `\NWUImageIn{文件名}{x}{y}{宽}{高}` 按原比例放进指定区域。
-- 在 `LaTex/` 下运行 `latexmk -xelatex -outdir=build example.tex` 可生成完整示例 `build/example.pdf`。`latexmk` 会自动运行所需轮次，以更新页码和章节圆点。
+需要分栏时可写 `\NWUTwoColumns{左栏内容}{右栏内容}`。卡片用 `\NWUCard{标题}{正文}`，需要换色时加 `[NWUPaleGreen]` 等颜色选项。
 
-## 3. 用 Typst 制作幻灯片
+## Typst 快速开始
 
-安装 Typst CLI 0.15.0 或更新版本。首次编译会从 Typst Universe 下载 Touying 0.8.0。从仓库根目录执行：
+安装 Typst CLI 0.15.0 或更新版本。首次编译会从 Typst Universe 下载 Touying 0.8.0。从仓库根目录运行：
 
 ```sh
 cp Typst/template.typ Typst/my-talk.typ
 typst compile --root . Typst/my-talk.typ Typst/my-talk.pdf
 ```
 
-打开 `Typst/my-talk.pdf`。编辑 `Typst/my-talk.typ` 后，从仓库根目录重新编译。`--root .` 使 Typst 可以读取同一项目中的 `Resources/`。
-
-下面是一份可保存为 `Typst/my-talk.typ` 的最小示例。`= 章节名` 对应 `sections` 中的名称，`== 幻灯片标题` 开启新页。要精确摆放卡片、图片或表格，可以像最后一张正文页那样使用 `slide`。
+打开 `Typst/my-talk.pdf`。`--root .` 允许模板读取项目中的 `Resources/`。下面的代码可以直接存为 `Typst/my-talk.typ`。
 
 ```typst
 #import "nwu.typ": *
+#show: deck
 
-#let sections = ("研究背景", "研究方法")
-#show: deck.with(
-  sections: sections,
-  config-info(title: [我的学术报告], author: [姓名]),
-)
+#cover-slide([时空大数据与人工智能], [课堂案例], [授课教师 / 姓名])
 
-#cover-slide([我的学术报告], [研究方向与主要发现], [报告人 / 姓名], date: [日期 / 西安])
+= 课程导入
+== 为什么要整块留出一个街区？
 
-= 研究背景
-== 为什么研究这个问题
+- 相邻像元的温度往往相近。
+- 把一个街区留给测试，检验模型能否用于新区域。
 
-先介绍研究对象和已有证据。
-
-#pause
-
-再提出本报告要回答的问题。
-
-#speaker-note[用一两句话说明这项研究的应用场景。]
-
-#slide([研究方法], section: "研究方法", title: [如何回答研究问题], {
-  at(48pt, 92pt, panel(864pt, 398pt, fill: palette.blue-bg))
-  field(72pt, 190pt, 816pt, 56pt, label([数据与方法], size: 28pt))
-  note(96pt, 268pt, 768pt, 86pt, [在这里介绍数据、实验设计和验证方法。], size: 22pt)
-})
-
-#closing-slide([感谢聆听], [欢迎提问与讨论], [邮箱 / #link("mailto:name@example.com")[#("name@example.com")]])
+#card([想一想], [如果要应用到未见日期，应该怎样划分训练和测试？])
 ```
 
-- `cover-slide` 和 `closing-slide` 支持用 `photo:` 传入照片。按起始模板里的写法替换 `cover.jpg` 或 `closing.png`。`agenda-slide` 接收由章节名和简短说明组成的条目。
-- `slide` 的第一个参数用于页眉。`title:` 用于正文区大标题，`section:` 指明该页计入哪个章节。自定义排版可使用 `panel`、`field`、`note` 和 `graphic`。
-- 从仓库根目录编译完整示例或导出自己的讲义：
+`= 章节名` 声明章节，`== 页标题` 开启一页。并排布局可写 `#slide-columns(card([标题一], [正文]), card([标题二], [正文]))`。`#pause` 可逐步显示内容，`#speaker-note[...]` 可添加讲者备注。
 
 ```sh
 typst compile --root . Typst/NWU-example.typ Typst/NWU-example-typst.pdf
 typst compile --root . --input export-mode=handout Typst/my-talk.typ Typst/handout.pdf
 ```
 
-## 4. 复用示例版式
+## 章节进度条
 
-在任一版本的 20 页示例中找到需要的布局，把对应的页面代码复制到自己的文档。LaTeX 中有些页面使用了定义在 `example.tex` 开头的辅助命令。Typst 中有些页面使用了 `NWU-example.typ` 顶部的配色和图件函数，复制时一并带上对应定义。
+- LaTeX 从 `\section` 读取章节。Typst 默认从正式页面的章节归属推断章节名称与顺序，也可以给 `deck.with(sections: ...)` 显式传入章节顺序。
+- 圆点数量随各章实际输出页数自动更新。当前页为实心圆点，当前章节以亮蓝突出。动画展开时每张 PDF 页对应一个圆点，Typst 讲义模式每页只保留最终阶段。
+- 封面、目录和致谢可放在章节之外。LaTeX 在第一条 `\section` 之前写封面和目录。用 `\NWUUnsectioned` 让后续页面脱离当前章节。Typst 的 `cover-slide`、`agenda-slide` 和 `closing-slide` 会自动处理。
 
-| 示例页 | 可以复用的版式 |
-| --- | --- |
-| 1–3 页 | 封面、目录、双栏研究问题 |
-| 4–8 页 | 流程图、三列数据卡片、分层框架、四象限 |
-| 9–14 页 | 图文对照、三联图、时间序列、表格、方案比较、公式 |
-| 15–20 页 | 结论、局限、时间线、参考文献、组件总览、致谢 |
+## 需要精确定位时
 
-### 章节进度、尺寸和字体
+课堂示例的第 8 页演示了四象限手动布局。其余正文页可参考第 3 页的图文分栏、第 6 页的表格、第 12 页的公式和第 17 页的课堂练习。
 
-- 进度条在每个章节下按实际 PDF 页数绘制圆点，当前页对应实心圆点。封面、目录、致谢页计入总页码。LaTeX 中用 `\NWUUnsectioned` 将后续页面排除出章节圆点统计，Typst 的专用封面、目录、致谢组件会自动处理。
-- Beamer 逐步显示和 Touying 的 `#pause` 会产生多张 PDF 页，每张占一个圆点。Typst 讲义只输出每张幻灯片的最终阶段。
-- 画布为 960 × 540，坐标从左上角开始。LaTeX 组件接受无单位数值，按 `bp` 解释。Typst 写成 `48pt` 这样的长度。
-- 标题、标签及短说明优先使用 Helvetica 和苹方简体，缺失时优先回退至 Arial 和华文黑体。多行段落优先使用 Times New Roman 和宋体。LaTeX 公式使用 Computer Modern，Typst 公式优先使用 Latin Modern Math。
+| 版本 | 自动排版 | 精确排版 |
+| --- | --- | --- |
+| LaTeX | 普通 `frame`、`\NWUCard`、`\NWUTwoColumns` | `NWUSlide` 配合 `\NWUPanel`、`\NWULabel`、`\NWUParagraph`、`\NWUImageIn` |
+| Typst | `== 页标题`、`card`、`slide-columns` | `slide(..., section: ...)` 配合 `tile`、`field`、`note`、`graphic` |
 
-版式设计参考 [NWU-slide-layout-gallery.pdf](Resources/NWU-slide-layout-gallery.pdf)。示例中的湖泊图件和曲线用于演示版式。
+精确排版的坐标从 960 × 540 画布的左上角起算。`\NWULabel{72}{190}{816}{56}{28}{研究问题}` 的数字依次是左边距、顶边距、文字区宽度、高度和字号，单位为 bp。Typst 的长度写作 `72pt` 等。位置参数只控制页面内容，章节圆点仍按实际输出页数计算。
+
+标题、短说明和标签优先使用 Helvetica 与苹方简体，缺失时可回退到 Arial、黑体或其他可用字体。段落组件支持 Times New Roman 与宋体。LaTeX 数学公式使用 Computer Modern，Typst 优先使用 Latin Modern Math。
+
+版式设计参考 [NWU-slide-layout-gallery.pdf](Resources/NWU-slide-layout-gallery.pdf)。

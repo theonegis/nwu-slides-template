@@ -34,12 +34,12 @@
 #let default-fonts = (
   (name: "Helvetica", covers: "latin-in-cjk"),
   (name: "Arial", covers: "latin-in-cjk"),
-  "PingFang SC", "STHeiti", "Heiti SC",
+  "PingFang SC", "STHeiti", "Heiti SC", "Noto Sans CJK SC",
 )
 #let default-body-fonts = (
   (name: "Times New Roman", covers: "latin-in-cjk"),
   (name: "Libertinus Serif", covers: "latin-in-cjk"),
-  "Songti SC", "STSong", "SimSun",
+  "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC",
 )
 #let math-fonts = ("Latin Modern Math", "New Computer Modern Math")
 #let prose-fonts = state("nwu-prose-fonts", default-body-fonts)
@@ -143,28 +143,48 @@
   touying-slide(self: self, setting: frame, ..args)
 })
 
+// Flowing components for use after a slide heading.
+#let card(title, body, fill: palette.blue-bg) = block(
+  width: 100%, fill: fill, radius: 14pt, inset: (x: 22pt, y: 18pt),
+  breakable: false,
+  {
+    align(center, label(title, size: 25pt, fill: palette.blue))
+    v(10pt)
+    layout(size => sentence(body, size: 22pt, width: size.width))
+  },
+)
+
+#let slide-columns(..panels) = {
+  let columns = panels.pos()
+  grid(columns: columns.map(_ => 1fr), column-gutter: 24pt, ..columns)
+}
+
 // Normal Touying heading syntax uses the NWU layout with a flowing body.
 #let heading-slide(setting: body => body, ..args) = touying-slide-wrapper(self => {
   let frame(body) = context {
     let chapter = touying-utils.current-heading(level: 1)
     let current = touying-utils.current-heading(level: 2)
     let name = if chapter != none { touying-utils.markup-text(chapter.body) }
-    let section = if name in self.store.nwu-sections { name }
+    let section = if self.store.nwu-sections == auto or name in self.store.nwu-sections { name }
     let heading = if chapter != none { chapter.body } else { [报告正文] }
     let title = if current != none { current.body }
     let flow = {
-      set par(justify: true, spacing: .65em)
+      set text(size: 24pt)
+      set par(justify: true, leading: .55em, spacing: .65em)
       show par: paragraph => prose(content-width, auto, paragraph)
-      pad(x: margin, top: 92pt, setting(body))
+      pad(x: margin, top: 92pt, block(height: body-height - 112pt, align(horizon, setting(body))))
     }
     slide-canvas(heading, section, title, university-logo, false, white, flow)
   }
   touying-slide(self: self, setting: frame, ..args)
 })
 
-#let footer(sections) = context {
+#let footer(chapters) = context {
   let page-no = here().page()
   let records = query(<nwu-slide-section>)
+  let sections = if chapters == auto {
+    records.map(record => record.value).filter(name => name != none).dedup()
+  } else { chapters }
   let on-page = records.filter(record => record.location().page() == page-no)
   let active = if on-page.len() == 1 { on-page.first().value } else { none }
   let total = counter(page).final().first()
@@ -227,12 +247,14 @@
   })
 }
 
-#let deck(sections: (), fonts: default-fonts, body-fonts: default-body-fonts, ..configs, body) = {
-  assert(
-    sections.all(item => type(item) == str and item.len() > 0),
-    message: "章节名称应为非空字符串。",
-  )
-  assert(sections.dedup().len() == sections.len(), message: "每个章节名称应当唯一。")
+#let deck(sections: auto, fonts: default-fonts, body-fonts: default-body-fonts, ..configs, body) = {
+  if sections != auto {
+    assert(
+      sections.all(item => type(item) == str and item.len() > 0),
+      message: "章节名称应为非空字符串。",
+    )
+    assert(sections.dedup().len() == sections.len(), message: "每个章节名称应当唯一。")
+  }
   set text(font: fonts, lang: "zh", region: "CN", size: 20pt, fill: palette.ink)
   show math.equation: set text(font: math-fonts)
   set par(spacing: 0pt)
