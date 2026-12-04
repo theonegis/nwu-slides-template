@@ -12,7 +12,7 @@
 ## 下载
 
 ```sh
-git clone https://github.com/theonegis/nwu-slides-template.git
+git clone https://github.com/AquaSenseRS/nwu-slides-template.git
 cd nwu-slides-template
 ```
 
