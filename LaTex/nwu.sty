@@ -169,15 +169,22 @@
 \prop_new:N \g_nwu_pages_prop
 \int_new:N \g_nwu_total_int
 \box_new:N \l_nwu_label_box
+\dim_new:N \l_nwu_label_limit_dim
+\dim_new:N \l_nwu_label_measured_dim
 \fp_new:N \l_nwu_group_width_fp
 \fp_new:N \l_nwu_group_left_fp
-\fp_new:N \l_nwu_label_width_fp
-\fp_new:N \l_nwu_pitch_fp
 \fp_new:N \l_nwu_left_fp
-\fp_new:N \l_nwu_dot_x_fp
-\fp_new:N \l_nwu_radius_fp
+\fp_new:N \l_nwu_dot_width_fp
+\fp_new:N \l_nwu_dot_left_fp
+\fp_new:N \l_nwu_dot_top_fp
+\int_new:N \l_nwu_dot_index_int
+\int_new:N \l_nwu_footer_count_int
+\bool_new:N \l_nwu_footer_dots_bool
 \tl_new:N \l_nwu_group_color_tl
 \tl_new:N \l_nwu_label_style_tl
+\tl_new:N \l_nwu_footer_caption_tl
+\tl_new:N \l_nwu_footer_prefix_tl
+\tl_new:N \l_nwu_footer_trial_tl
 \clist_new:N \l_nwu_pages_clist
 
 \cs_new_protected:Npn \NWUAuxSection #1#2 {
@@ -190,11 +197,68 @@
     {\prop_gput:Nnn \g_nwu_pages_prop {#2} {#1}}
 }
 \cs_new:Npn \nwu_pad:n #1 {\int_compare:nNnT {#1} < {10} {0}\int_eval:n {#1}}
-\cs_new_protected:Npn \nwu_footer_group:nnn #1#2#3 {
-  \fp_set:Nn \l_nwu_group_left_fp {(#1-1)*\l_nwu_group_width_fp}
-  \prop_get:NnNTF \g_nwu_pages_prop {#2} \l_tmpa_tl
+\cs_new_protected:Npn \nwu_footer_read_pages:n #1 {
+  \prop_get:NnNTF \g_nwu_pages_prop {#1} \l_tmpa_tl
     {\clist_set:NV \l_nwu_pages_clist \l_tmpa_tl}
     {\clist_clear:N \l_nwu_pages_clist}
+}
+\cs_new_protected:Npn \nwu_footer_check_dots:nn #1#2 {
+  \nwu_footer_read_pages:n {#1}
+  \int_compare:nNnT {\clist_count:N \l_nwu_pages_clist}>{20}
+    {\bool_set_false:N \l_nwu_footer_dots_bool\seq_map_break:}
+}
+\cs_new_protected:Npn \nwu_footer_measure_caption:n #1 {
+  \hbox_set:Nn \l_tmpa_box {\NWUFont{14.5}\mdseries #1}
+  \hbox_set:Nn \l_tmpb_box {\NWUFont{14.5}\bfseries #1}
+  \dim_set:Nn \l_nwu_label_measured_dim
+    {\dim_max:nn {\box_wd:N \l_tmpa_box}{\box_wd:N \l_tmpb_box}}
+}
+\cs_new_protected:Npn \nwu_footer_caption:n #1 {
+  \begin{pgfinterruptpicture}
+    \tl_set:Nn \l_nwu_footer_caption_tl {#1}
+    \nwu_footer_measure_caption:n {#1}
+    \dim_compare:nNnT {\l_nwu_label_measured_dim}>{\l_nwu_label_limit_dim} {
+      \tl_set:Ne \l_tmpa_tl {\text_purify:n {#1}}
+      \tl_clear:N \l_nwu_footer_prefix_tl
+      \tl_set:Nn \l_nwu_footer_caption_tl {…}
+      \exp_args:NV \text_map_inline:nn \l_tmpa_tl {
+        \tl_put_right:Nn \l_nwu_footer_prefix_tl {##1}
+        \tl_set:Ne \l_nwu_footer_trial_tl
+          {\exp_args:NV \tl_trim_spaces:n \l_nwu_footer_prefix_tl …}
+        \nwu_footer_measure_caption:n {\l_nwu_footer_trial_tl}
+        \dim_compare:nNnT {\l_nwu_label_measured_dim}>{\l_nwu_label_limit_dim}
+          {\text_map_break:}
+        \tl_set_eq:NN \l_nwu_footer_caption_tl \l_nwu_footer_trial_tl
+      }
+      \nwu_footer_measure_caption:n {\l_nwu_footer_caption_tl}
+    }
+    % Keep the same horizontal extent on active and inactive pages.
+    \hbox_gset:Nn \l_nwu_label_box {
+      \hbox_to_wd:nn {\l_nwu_label_measured_dim} {
+        \NWUFont{14.5}\mdseries\l_nwu_label_style_tl
+        \l_nwu_footer_caption_tl\hss
+      }
+    }
+  \end{pgfinterruptpicture}
+}
+\cs_new_protected:Npn \nwu_footer_dots:n #1 {
+  \fp_set:Nn \l_nwu_dot_top_fp {14-3*(ceil(\l_nwu_footer_count_int/5)-1)}
+  \int_zero:N \l_nwu_dot_index_int
+  \clist_map_inline:Nn \l_nwu_pages_clist {
+    \coordinate (nwu-footer-dot) at (
+      \fp_eval:n {\l_nwu_dot_left_fp+2.2+8*\int_mod:nn {\l_nwu_dot_index_int}{5}},
+      \fp_eval:n {\l_nwu_dot_top_fp+6*floor(\l_nwu_dot_index_int/5)});
+    \bool_if:nTF {
+      \int_compare_p:nNn {##1}={\NWU@shipped+1} &&
+      \int_compare_p:nNn {#1}={\NWU@group}
+    } {\fill[white] (nwu-footer-dot) circle[radius=2.2bp];}
+      {\draw[NWUDot,line~width=.75bp] (nwu-footer-dot) circle[radius=2.2bp];}
+    \int_incr:N \l_nwu_dot_index_int
+  }
+}
+\cs_new_protected:Npn \nwu_footer_group:nnn #1#2#3 {
+  \fp_set:Nn \l_nwu_group_left_fp {(#1-1)*\l_nwu_group_width_fp}
+  \nwu_footer_read_pages:n {#2}
   \tl_set:Nn \l_nwu_group_color_tl {NWUNavy}
   \tl_clear:N \l_nwu_label_style_tl
   \int_compare:nNnTF {#2} = {\NWU@group}
@@ -211,45 +275,30 @@
     }
   \path[fill=\l_nwu_group_color_tl] (\fp_use:N \l_nwu_group_left_fp,0)
     rectangle (\fp_eval:n {#1*\l_nwu_group_width_fp},28);
-  \begin{pgfinterruptpicture}
-    \hbox_gset:Nn \l_nwu_label_box {\NWUFont{14}\l_nwu_label_style_tl #3}
-  \end{pgfinterruptpicture}
-  \dim_compare:nNnT {\box_wd:N \l_nwu_label_box} >
-    {\fp_eval:n {\l_nwu_group_width_fp*.58}bp}
-    {
-      \begin{pgfinterruptpicture}
-        \hbox_gset:Nn \l_nwu_label_box
-          {\resizebox{\fp_eval:n {\l_nwu_group_width_fp*.58}bp}{!}
-            {\box_use:N \l_nwu_label_box}}
-      \end{pgfinterruptpicture}
-    }
-  \fp_set:Nn \l_nwu_label_width_fp {\dim_to_fp:n {\box_wd:N \l_nwu_label_box}/1.00375}
-  \fp_set:Nn \l_nwu_pitch_fp {
-    min(9,(\l_nwu_group_width_fp-\l_nwu_label_width_fp-15) /
-      max(1,\clist_count:N \l_nwu_pages_clist))
-  }
-  \fp_set:Nn \l_nwu_radius_fp {min(2.4,.26*\l_nwu_pitch_fp)}
+  \int_set:Nn \l_nwu_footer_count_int
+    {\bool_if:NTF \l_nwu_footer_dots_bool {\clist_count:N \l_nwu_pages_clist}{0}}
+  \fp_set:Nn \l_nwu_dot_width_fp
+    {8*max(0,min(5,\l_nwu_footer_count_int)-1)+10.4*min(1,\l_nwu_footer_count_int)}
+  \dim_set:Nn \l_nwu_label_limit_dim
+    {\fp_eval:n {\l_nwu_group_width_fp-14-\l_nwu_dot_width_fp}bp}
+  \nwu_footer_caption:n {#3}
   \fp_set:Nn \l_nwu_left_fp {
-    \l_nwu_group_left_fp + .5*(\l_nwu_group_width_fp-\l_nwu_label_width_fp
-      - \l_nwu_pitch_fp*\clist_count:N \l_nwu_pages_clist
-      - 7*min(1,\clist_count:N \l_nwu_pages_clist))
+    \l_nwu_group_left_fp + .5*(\l_nwu_group_width_fp-\l_nwu_dot_width_fp
+      - \dim_to_fp:n {\box_wd:N \l_nwu_label_box}/1.00375)
   }
   \node[anchor=west,inner~sep=0,text=white]
     at (\fp_use:N \l_nwu_left_fp,14) {\box_use:N \l_nwu_label_box};
-  \fp_set:Nn \l_nwu_dot_x_fp
-    {\l_nwu_left_fp+\l_nwu_label_width_fp+7-.5*\l_nwu_pitch_fp}
-  \clist_map_inline:Nn \l_nwu_pages_clist {
-    \fp_add:Nn \l_nwu_dot_x_fp {\l_nwu_pitch_fp}
-    \int_compare:nNnTF {##1} = {\NWU@shipped+1}
-      {
-        \int_compare:nNnTF {#2} = {\NWU@group}
-          {\fill[white] (\fp_use:N \l_nwu_dot_x_fp,14) circle[radius=\fp_use:N \l_nwu_radius_fp bp];}
-          {\draw[NWUDot,line~width=.8bp] (\fp_use:N \l_nwu_dot_x_fp,14) circle[radius=\fp_use:N \l_nwu_radius_fp bp];}
-      }
-      {\draw[NWUDot,line~width=.8bp] (\fp_use:N \l_nwu_dot_x_fp,14) circle[radius=\fp_use:N \l_nwu_radius_fp bp];}
+  \int_compare:nNnT {\l_nwu_footer_count_int}>{0} {
+    \fp_set:Nn \l_nwu_dot_left_fp
+      {\l_nwu_left_fp+\dim_to_fp:n {\box_wd:N \l_nwu_label_box}/1.00375+6}
+    \nwu_footer_dots:n {#2}
   }
 }
 \cs_new_protected:Npn \NWUFooter {
+  \bool_set:Nn \l_nwu_footer_dots_bool {\int_compare_p:n {\seq_count:N \g_nwu_sections_seq <= 6}}
+  \bool_if:NT \l_nwu_footer_dots_bool {
+    \seq_map_inline:Nn \g_nwu_sections_seq {\nwu_footer_check_dots:nn ##1}
+  }
   \begin{tikzpicture}[x=1bp,y=-1bp,baseline=0bp]
     \path[use~as~bounding~box] (0,0) rectangle (960,28);
     \path[fill=NWUNavy] (0,0) rectangle (960,28);

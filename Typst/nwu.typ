@@ -211,6 +211,32 @@
   touying-slide(self: self, setting: frame, ..args)
 })
 
+// Measure both weights so a chapter title and its progress stay put on every page.
+#let nwu-footer-caption(chapter, limit, size) = {
+  let width(value) = calc.max(
+    measure(label(value, size: size, weight: "regular")).width,
+    measure(label(value, size: size, weight: "bold")).width,
+  )
+  let full-width = width(chapter)
+  if full-width <= limit {
+    (chapter, full-width)
+  } else if width("…") > limit {
+    ("", 0pt)
+  } else {
+    let clusters = chapter.clusters()
+    let candidate(count) = clusters.slice(0, count).join("").trim() + "…"
+    let lower = 0
+    let upper = clusters.len()
+    while lower < upper {
+      let middle = calc.ceil((lower + upper) / 2)
+      if width(candidate(middle)) <= limit { lower = middle }
+      else { upper = middle - 1 }
+    }
+    let result = candidate(lower)
+    (result, width(result))
+  }
+}
+
 #let footer(chapters) = context {
   let colors = nwu-colors.get()
   let page-no = here().page()
@@ -224,55 +250,55 @@
   if active != none and not sections.contains(active) {
     panic("为幻灯片声明的章节未列入 deck 的 sections：" + active)
   }
-  let index-width = 92pt
-  let segment-width = if sections.len() > 0 {
-    (canvas-width - index-width) / sections.len()
-  } else { canvas-width - index-width }
+  let pages-by-section = sections.map(chapter => records.filter(record => record.value == chapter))
+  let show-dots = sections.len() <= 6 and pages-by-section.all(pages => pages.len() <= 20)
+  let index-width = 96pt
+  let segment-width = (canvas-width - index-width) / calc.max(1, sections.len())
+  let caption-size = 14.5pt
+  let padding = 7pt
+  let gap = 6pt
+  let per-row = 5
+  let horizontal-step = 8pt
+  let vertical-step = 6pt
+  let diameter = 4.4pt
   block(width: canvas-width, height: footer-height, {
     at(0pt, 0pt, panel(canvas-width, footer-height, fill: colors.dark, radius: 0pt))
-    for (i, chapter) in sections.enumerate() {
-      let chapter-pages = records.filter(record => record.value == chapter)
+    for (i, (chapter, chapter-pages)) in sections.zip(pages-by-section).enumerate() {
       let x = i * segment-width
       let is-active = chapter == active
       let is-past = chapter-pages.len() > 0 and chapter-pages.last().location().page() < page-no
       let fill = if is-active { colors.bright } else if is-past { colors.passed } else { colors.dark }
       at(x, 0pt, panel(segment-width, footer-height, fill: fill, radius: 0pt))
-      let weight = if is-active { "bold" } else { "regular" }
-      let caption-size = 14.5pt
-      let normal-width = measure(label(chapter, size: caption-size, weight: weight)).width
-      let caption-limit = segment-width * (if chapter-pages.len() == 0 { .90 } else { .60 })
-      let size = caption-size * calc.min(1, caption-limit / normal-width)
-      let caption = label(chapter, size: size, fill: white, weight: weight)
-      let caption-width = measure(caption).width
-      let n = chapter-pages.len()
-      if n == 0 {
-        field(x, 0pt, segment-width, footer-height, caption)
+
+      let n = if show-dots { chapter-pages.len() } else { 0 }
+      let mark-width = if n == 0 {
+        0pt
       } else {
-        let gap = 6pt
-        let available = calc.max(6pt, segment-width - caption-width - gap - 12pt)
-        let ideal-columns = calc.max(1, calc.floor(available / 7pt))
-        let dot-rows = calc.min(3, calc.ceil(n / ideal-columns))
-        let dot-columns = calc.ceil(n / dot-rows)
-        let interval = calc.min(8.8pt, available / dot-columns)
-        let diameter = calc.min(5.2pt, interval * .7)
-        let dots-width = interval * dot-columns
-        let dots-height = dot-rows * 7pt
-        let start = x + (segment-width - caption-width - gap - dots-width) / 2
-        field(start, 0pt, caption-width, footer-height, caption)
-        field(start + caption-width + gap, 0pt, dots-width, footer-height,
-          box(width: dots-width, height: dots-height, {
-            for (j, entry) in chapter-pages.enumerate() {
-              let current = entry.location().page() == page-no
-              let dx = calc.rem(j, dot-columns) * interval + (interval - diameter) / 2
-              let dy = calc.floor(j / dot-columns) * 7pt + (7pt - diameter) / 2
-              at(dx, dy,
-                circle(
-                  radius: diameter / 2,
-                  fill: if current { white } else { none },
-                  stroke: calc.min(.75pt, diameter * .19) + (if current { white } else { colors.dot }),
-                ))
-            }
-          }))
+        (calc.min(per-row, n) - 1) * horizontal-step + diameter
+      }
+      let mark-gap = if n == 0 { 0pt } else { gap }
+      let available = segment-width - 2 * padding - mark-width - mark-gap
+      let (caption, caption-width) = nwu-footer-caption(chapter, available, caption-size)
+      let actual-gap = if caption-width == 0pt { 0pt } else { mark-gap }
+      let start = x + (segment-width - caption-width - actual-gap - mark-width) / 2
+      let mark-start = start + caption-width + actual-gap
+
+      if caption-width > 0pt {
+        let weight = if is-active { "bold" } else { "regular" }
+        field(start, 0pt, caption-width, footer-height,
+          label(caption, size: caption-size, fill: white, weight: weight), alignment: left + horizon)
+      }
+      if n > 0 {
+        let rows = calc.ceil(n / per-row)
+        let marks-height = (rows - 1) * vertical-step + diameter
+        field(mark-start, 0pt, mark-width, footer-height, box(width: mark-width, height: marks-height, {
+          for (j, entry) in chapter-pages.enumerate() {
+            let current = entry.location().page() == page-no
+            at(calc.rem(j, per-row) * horizontal-step, calc.floor(j / per-row) * vertical-step,
+              circle(radius: diameter / 2, fill: if current { white } else { none },
+                stroke: .7pt + (if current { white } else { colors.dot })))
+          }
+        }))
       }
     }
     field(canvas-width - index-width, 0pt, index-width, footer-height,
