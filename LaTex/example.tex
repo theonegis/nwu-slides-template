@@ -6,11 +6,10 @@
 \author{谭振宇}
 \institute{AquaSenseRS（遥感水环境智能感知课题组）}
 
-% 原生 TiKZ 示意图与图标，用于课堂版式预览。
+% 原生 TikZ 示意图与图标，用于课堂版式预览。
 \newcommand\ClassLayoutIcon[1]{%
-  \begin{tikzpicture}[x=1bp,y=1bp,baseline=-18bp,line width=2bp,NWUBlue,
+  \begin{tikzpicture}[x=1bp,y=1bp,baseline=(current bounding box.center),line width=2bp,NWUBlue,
       line cap=round,line join=round]
-    \path[use as bounding box] (0,0) rectangle (36,36);
     \ifstrequal{#1}{grid}{\draw (4,4) grid[step=9bp] (31,31);}{}
     \ifstrequal{#1}{pin}{%
       \draw (18,4) .. controls (16,7) and (7,16) .. (7,23)
@@ -57,12 +56,12 @@
   {授课教师 / \insertauthor\\[3bp]\insertinstitute}
 
 \begin{frame}{课程提纲}
-  \NWUTwoColumns
-    {\NWUCard{01 · 课程导入}{从城市地表温度缺测提出问题。}}
-    {\NWUCard[NWUPaleGreen]{02 · 数据表征}{区分数据表示，建立时空样本。}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{03 · 建模与检验}{比较模型，检验对新街区的表现。}}
-    {\NWUCard[NWUPaleGray]{04 · 课堂实践}{复现重建实验并讨论局限。}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {01 · 课程导入}{从城市地表温度缺测提出问题。}
+    {02 · 数据表征}{区分数据表示，建立时空样本。}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {03 · 建模与检验}{比较模型，检验对新街区的表现。}
+    {04 · 课堂实践}{复现重建实验并讨论局限。}
 \end{frame}
 
 \section{课程导入}
@@ -87,12 +86,12 @@
 \section{数据表征}
 
 \begin{frame}{同一个城市，可以怎样表示？}
-  \NWUTwoColumns
-    {\NWUCard{点数据}{气象站有固定位置，每次观测附带时间与气温。}}
-    {\NWUCard[NWUPaleGreen]{栅格数据}{遥感影像按像元记录地表状态，多期影像可构成时间序列。}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{轨迹数据}{连续位置和时间组成路径，可用来描述车辆或人的移动。}}
-    {\NWUCard[NWUPaleGray]{网络数据}{道路交叉口是节点，道路连接是边，能表达可达关系。}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {点数据}{气象站有固定位置，每次观测附带时间与气温。}
+    {栅格数据}{遥感影像按像元记录地表状态，多期影像可构成时间序列。}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {轨迹数据}{连续位置和时间组成路径，可用来描述车辆或人的移动。}
+    {网络数据}{道路交叉口是节点，道路连接是边，能表达可达关系。}
 \end{frame}
 
 \begin{frame}{把数据组织成可训练的样本}
@@ -110,12 +109,12 @@
 \end{frame}
 
 \begin{frame}{空间和时间都对齐了吗？}
-  \NWUTwoColumns
-    {\NWUCard{空间匹配}{统一坐标系、范围和网格。重采样方式应符合变量类型，例如类别数据可用最近邻。}}
-    {\NWUCard[NWUPaleGreen]{时间匹配}{以影像过境时刻为参考匹配气象观测，记录允许的时间差。}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{标签构建}{只从质量合格的卫星像元提取地表温度标签。气象站气温可作辅助输入。}}
-    {\NWUCard[NWUPaleGray]{课堂提问}{气象站每小时观测一次，卫星在 10:37 过境，你会怎样匹配？}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {空间匹配}{统一坐标系、范围和网格。重采样方式应符合变量类型，例如类别数据可用最近邻。}
+    {时间匹配}{以影像过境时刻为参考匹配气象观测，记录允许的时间差。}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {标签构建}{只从质量合格的卫星像元提取地表温度标签。气象站气温可作辅助输入。}
+    {课堂提问}{气象站每小时观测一次，卫星在 10:37 过境，你会怎样匹配？}
 \end{frame}
 
 % 精确布局示例。页脚仍由 \section 和实际输出页自动生成。
@@ -154,12 +153,12 @@
 \end{frame}
 
 \begin{frame}{两个模型各自学到了什么？}
-  \NWUTwoColumns
-    {\NWUCard{同日均值基线}{仅计算当天训练区有效像元的平均地表温度，并用它填补测试像元。}}
-    {\NWUCard[NWUPaleGreen]{随机森林}{用植被、地形和匹配后的气象特征估计各像元的地表温度。}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{可用性检查}{用于预测的变量，在云遮挡区域也应该能取得。可考虑其他日期或来源的植被信息。}}
-    {\NWUCard[NWUPaleGray]{先问再算}{如果模型只有当天的气温作为输入，同一天内部哪些空间差异仍然难以预测？}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {同日均值基线}{仅计算当天训练区有效像元的平均地表温度，并用它填补测试像元。}
+    {随机森林}{用植被、地形和匹配后的气象特征估计各像元的地表温度。}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {可用性检查}{用于预测的变量，在云遮挡区域也应该能取得。可考虑其他日期或来源的植被信息。}
+    {先问再算}{如果模型只有当天的气温作为输入，同一天内部哪些空间差异仍然难以预测？}
 \end{frame}
 
 \begin{frame}{用 MAE 衡量重建偏差}
@@ -170,21 +169,21 @@
 \end{frame}
 
 \begin{frame}{一个平均误差够用吗？}
-  \NWUTwoColumns
-    {\NWUCard{总体误差}{报告 MAE 和测试样本数。若关心少量大误差，可同时报告 RMSE。}}
-    {\NWUCard[NWUPaleGreen]{空间异质性}{用相同色标绘制估计图和参考图，在误差图上寻找成片高估或低估。}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{分组比较}{按建成区、绿地等地表类型分别计算误差，核对各组样本数。}}
-    {\NWUCard[NWUPaleGray]{课堂问题}{当两个模型的 MAE 相近，哪一种更适合识别局地高温？需要查看什么证据？}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {总体误差}{报告 MAE 和测试样本数。若关心少量大误差，可同时报告 RMSE。}
+    {空间异质性}{用相同色标绘制估计图和参考图，在误差图上寻找成片高估或低估。}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {分组比较}{按建成区、绿地等地表类型分别计算误差，核对各组样本数。}
+    {课堂问题}{当两个模型的 MAE 相近，哪一种更适合识别局地高温？需要查看什么证据？}
 \end{frame}
 
 \begin{frame}{把误差结论和验证设计放在一起读}
-  \NWUTwoColumns
-    {\NWUCard{随机划分}{适合观察与已有样本相似的位置。相邻像元同时进入训练和测试，可能得到偏乐观的结果。}}
-    {\NWUCard[NWUPaleGreen]{空间留出}{检验对未见街区的迁移能力。留出区域越不同，任务越接近跨区域应用。}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{时间留出}{检验模型能否应用到未见日期。预处理与调参也只能使用训练日期的数据。}}
-    {\NWUCard[NWUPaleGray]{讨论}{你的实际任务是哪一种？先选验证方案，再解释分数。}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {随机划分}{适合观察与已有样本相似的位置。相邻像元同时进入训练和测试，可能得到偏乐观的结果。}
+    {空间留出}{检验对未见街区的迁移能力。留出区域越不同，任务越接近跨区域应用。}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {时间留出}{检验模型能否应用到未见日期。预处理与调参也只能使用训练日期的数据。}
+    {讨论}{你的实际任务是哪一种？先选验证方案，再解释分数。}
 \end{frame}
 
 \begin{frame}{如何识别数据泄漏？}
@@ -200,12 +199,12 @@
 \section{课堂实践}
 
 \begin{frame}{课堂讨论 | 模型何时失效？}
-  \NWUTwoColumns
-    {\NWUCard{遮挡范围变大}{训练只见过零散缺测，测试却是连续云区。你会怎样设计模拟遮挡实验？}}
-    {\NWUCard[NWUPaleGreen]{应用区域改变}{新城区的建筑密度和绿地比例与训练区不同，你需要怎样的证据来判断模型是否可用？}}
-  \NWUTwoColumns
-    {\NWUCard[NWUPaleGray]{小组任务}{选一个情景，提出合理的测试划分和与应用有关的误差指标。}}
-    {\NWUCard[NWUPaleGray]{汇报}{说明你最想查看哪张图，以及这张图怎样帮助你作判断。}}
+  \NWUCardPair[NWUPaleBlue][NWUPaleGreen]
+    {遮挡范围变大}{训练只见过零散缺测，测试却是连续云区。你会怎样设计模拟遮挡实验？}
+    {应用区域改变}{新城区的建筑密度和绿地比例与训练区不同，你需要怎样的证据来判断模型是否可用？}
+  \NWUCardPair[NWUPaleGray][NWUPaleGray]
+    {小组任务}{选一个情景，提出合理的测试划分和与应用有关的误差指标。}
+    {汇报}{说明你最想查看哪张图，以及这张图怎样帮助你作判断。}
 \end{frame}
 
 \begin{frame}{上机练习 | 完成一次缺测重建}

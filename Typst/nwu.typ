@@ -156,12 +156,12 @@
 })
 
 // Flowing components for use after a slide heading.
-#let card(title, body, fill: auto, tone: "primary", ink: auto) = context {
+#let card(title, body, fill: auto, tone: "primary", ink: auto, height: auto) = context {
   let colors = nwu-colors.get()
   let background = if fill == auto { colors.at(tone + "-bg") } else { fill }
   let title-ink = if ink != auto { ink } else if tone == "neutral" { colors.dark } else { colors.at(tone) }
   block(
-    width: 100%, fill: background, radius: 14pt, inset: (x: 22pt, y: 18pt),
+    width: 100%, height: height, fill: background, radius: 14pt, inset: (x: 22pt, y: 18pt),
     breakable: false,
     {
       align(center, label(title, size: 25pt, fill: title-ink))
@@ -172,8 +172,23 @@
 }
 
 #let slide-columns(..panels) = {
-  let columns = panels.pos()
-  grid(columns: columns.map(_ => 1fr), column-gutter: 24pt, ..columns)
+  let panels = panels.pos()
+  let gap = 24pt
+  let render(columns) = grid(
+    columns: panels.map(_ => 1fr), column-gutter: gap, align: left + top, ..columns,
+  )
+  // Pass card.with(...) to match the height of the tallest panel in this row.
+  if panels.any(panel => type(panel) == function) {
+    layout(area => {
+      let width = (area.width - gap * (panels.len() - 1)) / panels.len()
+      let natural = panels.map(panel => if type(panel) == function { panel() } else { panel })
+      let height = calc.max(..natural.map(panel => measure(panel, width: width).height))
+      render(panels.zip(natural).map(((panel, body)) =>
+        if type(panel) == function { panel(height: height) } else { body }))
+    })
+  } else {
+    render(panels)
+  }
 }
 
 // Normal Touying heading syntax uses the NWU layout with a flowing body.
@@ -497,15 +512,19 @@
   }
 }
 
-#let nwu-card-content(spec, accent, icon-size: 62pt, body-size: 20pt) = {
+#let nwu-card-content(
+  spec, accent, icon-size: 62pt, body-size: 20pt, reserve-icon: false, title-height: auto,
+) = {
   set block(above: 0pt, below: 0pt)
   let icon = spec.at("icon", default: none)
   let detail = spec.at("body", default: none)
   if nwu-present(icon) {
     align(center, nwu-badge(icon, diameter: icon-size, ink: accent))
     v(10pt)
+  } else if reserve-icon {
+    v(icon-size + 10pt)
   }
-  nwu-box(nwu-heading(spec.title, fill: accent), alignment: center + horizon)
+  nwu-box(nwu-heading(spec.title, fill: accent), height: title-height, alignment: center + horizon)
   if nwu-present(detail) {
     v(12pt)
     nwu-separator(color: accent.lighten(48%))
@@ -520,8 +539,11 @@
   assert(cards.len() > 0, message: "并列版式至少需要一张卡片。")
   let width = (area.width - gap * (cards.len() - 1)) / cards.len()
   let text-width = width - 2 * inset
+  let reserve-icon = cards.any(spec => nwu-present(spec.at("icon", default: none)))
+  let title-height = calc.max(..cards.map(spec => measure(nwu-heading(spec.title), width: text-width).height))
   let children = cards.enumerate().map(((i, spec)) => (
-    body: nwu-card-content(spec, spec.at("accent", default: nwu-tone(colors, i))),
+    body: nwu-card-content(spec, spec.at("accent", default: nwu-tone(colors, i)),
+      reserve-icon: reserve-icon, title-height: title-height),
     fill: spec.at("fill", default: nwu-tone(colors, i, fill: true)),
   ))
   let content-height = calc.max(..children.map(child => measure(child.body, width: text-width).height))
@@ -598,14 +620,17 @@
   assert(steps.len() > 0, message: "渐进版式至少需要一个步骤。")
   let connector-width = 19pt + gap
   let width = (area.width - connector-width * (steps.len() - 1)) / steps.len()
+  let text-width = width - 2 * inset
+  let reserve-icon = steps.any(spec => nwu-present(spec.at("icon", default: none)))
+  let title-height = calc.max(..steps.map(spec => measure(nwu-heading(spec.title), width: text-width).height))
   let cards = steps.enumerate().map(((i, spec)) => {
     let ink = spec.at("accent", default: accent)
     let fill = spec.at("fill", default: if calc.odd(i) { colors.neutral-bg } else { colors.primary-bg })
-    let content = nwu-card-content(spec, ink, icon-size: 49pt, body-size: 19pt)
+    let content = nwu-card-content(spec, ink, icon-size: 49pt, body-size: 19pt,
+      reserve-icon: reserve-icon, title-height: title-height)
     (body: content, fill: fill, ink: ink)
   })
   let card-inset = (x: inset, top: 28pt, bottom: inset)
-  let text-width = width - 2 * inset
   let content-height = calc.max(..cards.map(spec => measure(spec.body, width: text-width).height))
   let height = calc.max(min-height, content-height + 28pt + inset)
   let tracks = ()
@@ -651,26 +676,31 @@
   assert(branches.len() > 0, message: "层级版式至少需要一条分支。")
   let width = (area.width - gap * (branches.len() - 1)) / branches.len()
   let centers = branches.enumerate().map(((i, _)) => i * (width + gap) + width / 2)
-  let panels = branches.enumerate().map(((i, spec)) => {
+  let inner-width = width - 2 * inset
+  let separation = 10pt
+  let title-height = calc.max(..branches.map(branch =>
+    measure(nwu-heading(branch.title), width: inner-width).height))
+  let leaves-by-branch = branches.map(branch => {
+    let leaves = branch.at("children", default: ())
+    let leaf-width = (inner-width - separation * (leaves.len() - 1)) / calc.max(1, leaves.len())
+    let centers = leaves.enumerate().map(((i, _)) => i * (leaf-width + separation) + leaf-width / 2)
+    let boxes = leaves.map(leaf => nwu-box.with(nwu-heading(leaf, size: 18pt),
+      inset: (x: 10pt, y: 14pt), fill: white, radius: 8pt, alignment: center + horizon))
+    (centers: centers, boxes: boxes, width: leaf-width)
+  })
+  let leaf-height = calc.max(0pt, ..leaves-by-branch.map(nodes =>
+    nodes.boxes.map(node => measure(node(), width: nodes.width).height)).flatten())
+  let panels = branches.zip(leaves-by-branch).enumerate().map(((i, (spec, nodes))) => {
     let fill = spec.at("fill", default: nwu-tone(colors, i, fill: true))
     let ink = spec.at("accent", default: nwu-tone(colors, i))
-    let leaves = spec.at("children", default: ())
-    let inner-width = width - 2 * inset
-    let separation = 10pt
     let body = {
       set block(above: 0pt, below: 0pt)
-      nwu-box(nwu-heading(spec.title, fill: ink), alignment: center + horizon)
-      if leaves.len() > 0 {
+      nwu-box(nwu-heading(spec.title, fill: ink), height: title-height, alignment: center + horizon)
+      if nodes.boxes.len() > 0 {
         v(7pt)
-        let leaf-width = (inner-width - separation * (leaves.len() - 1)) / leaves.len()
-        let leaf-centers = leaves.enumerate().map(((j, _)) => j * (leaf-width + separation) + leaf-width / 2)
-        nwu-fork(inner-width, leaf-centers, height: 19pt, color: ink)
-        let nodes = leaves.map(leaf =>
-          nwu-box.with(nwu-heading(leaf, size: 18pt), inset: (x: 10pt, y: 14pt), fill: white, radius: 8pt,
-            alignment: center + horizon))
-        let node-height = calc.max(..nodes.map(node => measure(node(), width: leaf-width).height))
-        grid(columns: leaves.map(_ => 1fr), column-gutter: separation,
-          ..nodes.map(node => node(height: node-height)))
+        nwu-fork(inner-width, nodes.centers, height: 19pt, color: ink)
+        grid(columns: nodes.boxes.map(_ => 1fr), column-gutter: separation,
+          ..nodes.boxes.map(node => node(height: leaf-height)))
       }
     }
     nwu-box.with(body, fill: fill, inset: inset)
@@ -690,6 +720,7 @@
   let bridge-width = calc.min(148pt, area.width * .20)
   let input-width = (area.width - bridge-width) * .47
   let output-width = area.width - bridge-width - input-width
+  let reserve-icon = inputs.any(spec => nwu-present(spec.at("icon", default: none)))
   let sources = inputs.enumerate().map(((i, spec)) => {
     let accent = spec.at("accent", default: nwu-tone(colors, i))
     let icon = spec.at("icon", default: none)
@@ -702,9 +733,9 @@
         nwu-prose(detail, size: 19pt)
       }
     }
-    let body = if nwu-present(icon) {
-      grid(columns: (45pt, 1fr), column-gutter: 12pt, align: left + horizon,
-        nwu-badge(icon, diameter: 45pt, ink: accent), labels)
+    let body = if reserve-icon {
+      let badge = if nwu-present(icon) { nwu-badge(icon, diameter: 45pt, ink: accent) } else { [] }
+      grid(columns: (45pt, 1fr), column-gutter: 12pt, align: left + horizon, badge, labels)
     } else { labels }
     nwu-box(body, fill: spec.at("fill", default: nwu-tone(colors, i, fill: true)), inset: inset)
   })
@@ -753,13 +784,16 @@
   let axis-width = usable * .168
   let cell-width = (usable - axis-width) / 2
   let tones = ("primary", "secondary", "neutral", "accent")
+  let title-heights = range(2).map(i => calc.max(..cells.slice(i * 2, i * 2 + 2).map(spec =>
+    measure(nwu-heading(spec.title), width: cell-width - 2 * inset).height)))
   let panels = cells.enumerate().map(((i, spec)) => {
     let tone = tones.at(i)
     let accent = spec.at("accent", default: if tone == "neutral" { colors.dark } else { colors.at(tone) })
     let detail = spec.at("body", default: none)
     nwu-box.with({
       set block(above: 0pt, below: 0pt)
-      nwu-box(nwu-heading(spec.title, fill: accent), alignment: center + horizon)
+      nwu-box(nwu-heading(spec.title, fill: accent), height: title-heights.at(calc.floor(i / 2)),
+        alignment: center + horizon)
       if nwu-present(detail) {
         v(9pt)
         nwu-prose(detail)
@@ -768,8 +802,10 @@
   })
   let heights = range(2).map(i => calc.max(..panels.slice(i * 2, i * 2 + 2).map(content =>
     measure(content(), width: cell-width).height)))
-  let headers = columns.map(column => nwu-box({
-    nwu-box(nwu-heading(column, size: 19pt, fill: colors.dark), alignment: center + horizon)
+  let column-labels = columns.map(column => nwu-heading(column, size: 19pt, fill: colors.dark))
+  let column-height = calc.max(..column-labels.map(column => measure(column, width: cell-width).height))
+  let headers = column-labels.map(column => nwu-box({
+    nwu-box(column, height: column-height, alignment: center + horizon)
     v(8pt)
     nwu-separator(color: colors.rule)
   }))

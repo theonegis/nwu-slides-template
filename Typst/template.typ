@@ -19,8 +19,8 @@
 == 数据与方法
 
 #slide-columns(
-  card([数据来源], [说明所使用的资料、研究区或样本范围。]),
-  card([分析方法], [说明处理步骤和结果验证方法。], fill: palette.green-bg),
+  card.with([数据来源], [说明所使用的资料、研究区或样本范围。]),
+  card.with([分析方法], [说明处理步骤和结果验证方法。], fill: palette.green-bg),
 )
 
 #card([课堂提问], [如果数据覆盖不全，哪些结论需要重新检验？], fill: palette.gold-bg)

@@ -51,7 +51,7 @@ latexmk -xelatex -outdir=build my-talk.tex
 \end{document}
 ```
 
-需要分栏时可写 `\NWUTwoColumns{左栏内容}{右栏内容}`。卡片用 `\NWUCard{标题}{正文}`，需要换色时加 `[NWUPaleGreen]` 等颜色选项。
+需要分栏时可写 `\NWUTwoColumns{左栏内容}{右栏内容}`。卡片用 `\NWUCard{标题}{正文}`，需要换色时加 `[NWUPaleGreen]` 等颜色选项。两个并列卡片需要等高时，用 `\NWUCardPair{左标题}{左正文}{右标题}{右正文}`，也可以在前面加 `[左底色][右底色]`。卡片按同排较高的内容定高，两侧内容从顶部对齐。
 
 ## Typst 快速开始
 
@@ -79,7 +79,7 @@ typst compile --root . Typst/my-talk.typ Typst/my-talk.pdf
 #card([想一想], [如果要应用到未见日期，应该怎样划分训练和测试？])
 ```
 
-`= 章节名` 声明章节，`== 页标题` 开启一页。并排布局可写 `#slide-columns(card([标题一], [正文]), card([标题二], [正文]))`。`#pause` 可逐步显示内容，`#speaker-note[...]` 可添加讲者备注。
+`= 章节名` 声明章节，`== 页标题` 开启一页。`slide-columns` 默认将内容顶对齐。两个并列卡片需要等高时，可写 `#slide-columns(card.with([标题一], [正文]), card.with([标题二], [正文]))`。`#pause` 可逐步显示内容，`#speaker-note[...]` 可添加讲者备注。
 
 ```sh
 typst compile --root . Typst/NWU-example.typ Typst/NWU-example-typst.pdf
