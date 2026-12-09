@@ -6,6 +6,51 @@
 \author{谭振宇}
 \institute{AquaSenseRS（遥感水环境智能感知课题组）}
 
+% 原生 TiKZ 示意图与图标，用于课堂版式预览。
+\newcommand\ClassLayoutIcon[1]{%
+  \begin{tikzpicture}[x=1bp,y=1bp,baseline=-18bp,line width=2bp,NWUBlue,
+      line cap=round,line join=round]
+    \path[use as bounding box] (0,0) rectangle (36,36);
+    \ifstrequal{#1}{grid}{\draw (4,4) grid[step=9bp] (31,31);}{}
+    \ifstrequal{#1}{pin}{%
+      \draw (18,4) .. controls (16,7) and (7,16) .. (7,23)
+        arc[start angle=180,end angle=0,radius=11bp]
+        .. controls (29,16) and (20,7) .. (18,4);
+      \draw (18,23) circle[radius=4bp];}{}
+    \ifstrequal{#1}{clock}{%
+      \draw (18,18) circle[radius=14bp]; \draw (18,27)--(18,18)--(25,15);}{}
+    \ifstrequal{#1}{layers}{%
+      \draw (3,21)--(18,31)--(33,21)--(18,11)--cycle;
+      \draw (3,15)--(18,5)--(33,15);}{}
+    \ifstrequal{#1}{network}{%
+      \draw (7,7)--(18,29)--(29,7)--cycle;
+      \foreach \x/\y in {7/7,18/29,29/7}{\fill (\x,\y) circle[radius=3bp];}}{}
+    \ifstrequal{#1}{check}{%
+      \draw (18,18) circle[radius=14bp]; \draw (11,18)--(16,13)--(25,23);}{}
+  \end{tikzpicture}}
+\newcommand\ClassRasterExample{%
+  \begin{tikzpicture}[x=1bp,y=-1bp,font=\NWUFont{13}]
+    \node at (49,116){含缺测的影像};
+    \node at (226,116){重建结果};
+    \foreach \x/\colors in {
+      0/{1,1,1,1,1,0,0,2,2,0,2,2,2,2,2,3},
+      177/{1,1,1,1,1,2,1,2,2,3,2,2,2,2,2,3}}{
+      \foreach \cell [count=\i from 0] in \colors {
+        \pgfmathtruncatemacro\row{int(\i/4)}
+        \pgfmathtruncatemacro\col{mod(\i,4)}
+        \ifcase\cell\def\cellfill{white}\or\def\cellfill{NWUBlue!24!white}
+          \or\def\cellfill{NWUBlue!45!white}\or\def\cellfill{NWUBlue!60!white}\fi
+        \begin{scope}[shift={({\x+25*\col},{25*\row})}]
+          \filldraw[fill=\cellfill,draw=NWULine,rounded corners=2bp] (0,0) rectangle (22,22);
+          \ifnum\cell=0
+            \draw[NWULine] (6,6)--(16,16) (16,6)--(6,16);
+          \fi
+        \end{scope}
+      }
+    }
+    \draw[NWUBlue,->,>=stealth,line width=2bp] (112,48)--(163,48);
+  \end{tikzpicture}}
+
 \begin{document}
 \NWUCover{课程示例 / 西安}{时空大数据与人工智能}
   {课堂案例 · 城市地表温度缺测重建}
@@ -16,7 +61,7 @@
     {\NWUCard{01 · 课程导入}{从城市地表温度缺测提出问题。}}
     {\NWUCard[NWUPaleGreen]{02 · 数据表征}{区分数据表示，建立时空样本。}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{03 · 建模与检验}{比较模型，检验对新街区的表现。}}
+    {\NWUCard[NWUPaleGray]{03 · 建模与检验}{比较模型，检验对新街区的表现。}}
     {\NWUCard[NWUPaleGray]{04 · 课堂实践}{复现重建实验并讨论局限。}}
 \end{frame}
 
@@ -26,7 +71,7 @@
   \NWUTwoColumns
     {\NWUCard{读图}{\includegraphics[width=\linewidth]{\NWUAssetDir/class-heat.png}\par\smallskip 合成地表温度栅格示意}}
     {\NWUCard[NWUPaleGreen]{讨论}{一景夏季卫星影像受云遮挡，怎样利用同日的植被、地形与气象信息，估计城市中看不见的地表温度？}\par
-     \NWUCard[NWUPaleGold]{提示}{相邻像元的温度往往相近。把它们随机分到训练集和测试集中，得到的误差能代表模型在新街区的表现吗？}}
+     \NWUCard[NWUPaleGray]{提示}{相邻像元的温度往往相近。把它们随机分到训练集和测试集中，得到的误差能代表模型在新街区的表现吗？}}
 \end{frame}
 
 \begin{frame}{这节课结束后，你能做什么？}
@@ -46,7 +91,7 @@
     {\NWUCard{点数据}{气象站有固定位置，每次观测附带时间与气温。}}
     {\NWUCard[NWUPaleGreen]{栅格数据}{遥感影像按像元记录地表状态，多期影像可构成时间序列。}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{轨迹数据}{连续位置和时间组成路径，可用来描述车辆或人的移动。}}
+    {\NWUCard[NWUPaleGray]{轨迹数据}{连续位置和时间组成路径，可用来描述车辆或人的移动。}}
     {\NWUCard[NWUPaleGray]{网络数据}{道路交叉口是节点，道路连接是边，能表达可达关系。}}
 \end{frame}
 
@@ -61,7 +106,7 @@
       地表与地形资料 & 植被覆盖、高程 & 提供空间特征 \\
       影像质量波段 & 云与无效像元 & 建立有效观测掩膜 \\
     \end{tabular}}
-  \NWUCard[NWUPaleGold]{一行样本代表什么？}{一个网格、一个观测时刻，以及匹配到这个位置和时刻的特征与标签。}
+  \NWUCard[NWUPaleGray]{一行样本代表什么？}{一个网格、一个观测时刻，以及匹配到这个位置和时刻的特征与标签。}
 \end{frame}
 
 \begin{frame}{空间和时间都对齐了吗？}
@@ -69,7 +114,7 @@
     {\NWUCard{空间匹配}{统一坐标系、范围和网格。重采样方式应符合变量类型，例如类别数据可用最近邻。}}
     {\NWUCard[NWUPaleGreen]{时间匹配}{以影像过境时刻为参考匹配气象观测，记录允许的时间差。}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{标签构建}{只从质量合格的卫星像元提取地表温度标签。气象站气温可作辅助输入。}}
+    {\NWUCard[NWUPaleGray]{标签构建}{只从质量合格的卫星像元提取地表温度标签。气象站气温可作辅助输入。}}
     {\NWUCard[NWUPaleGray]{课堂提问}{气象站每小时观测一次，卫星在 10:37 过境，你会怎样匹配？}}
 \end{frame}
 
@@ -77,7 +122,7 @@
 \begin{NWUSlide}{数据表征}{这是分类、重建还是预测？}
   \NWUPanel[NWUPaleBlue]{48}{105}{424}{177}
   \NWUPanel[NWUPaleGreen]{488}{105}{424}{177}
-  \NWUPanel[NWUPaleGold]{48}{297}{424}{177}
+  \NWUPanel[NWUPaleGray]{48}{297}{424}{177}
   \NWUPanel[NWUPaleGray]{488}{297}{424}{177}
   \NWULabel{62}{122}{396}{55}{26}{当前类别}
   \NWULabel{502}{122}{396}{55}{26}{未来类别}
@@ -105,7 +150,7 @@
   \NWUTwoColumns
     {\NWUCard{读图}{\includegraphics[width=\linewidth]{\NWUAssetDir/class-split.png}\par\smallskip 合成示意。黄框标出留出的空间测试区。}}
     {\NWUCard[NWUPaleGreen]{讨论}{把黄框内的像元留作测试。若周围像元高度相似，还可以留出缓冲带，拉开训练区和测试区。}\par
-     \NWUCard[NWUPaleGold]{提示}{如果目的是迁移到新日期，就要整天留出，并按日期划分训练与测试。}}
+     \NWUCard[NWUPaleGray]{提示}{如果目的是迁移到新日期，就要整天留出，并按日期划分训练与测试。}}
 \end{frame}
 
 \begin{frame}{两个模型各自学到了什么？}
@@ -113,7 +158,7 @@
     {\NWUCard{同日均值基线}{仅计算当天训练区有效像元的平均地表温度，并用它填补测试像元。}}
     {\NWUCard[NWUPaleGreen]{随机森林}{用植被、地形和匹配后的气象特征估计各像元的地表温度。}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{可用性检查}{用于预测的变量，在云遮挡区域也应该能取得。可考虑其他日期或来源的植被信息。}}
+    {\NWUCard[NWUPaleGray]{可用性检查}{用于预测的变量，在云遮挡区域也应该能取得。可考虑其他日期或来源的植被信息。}}
     {\NWUCard[NWUPaleGray]{先问再算}{如果模型只有当天的气温作为输入，同一天内部哪些空间差异仍然难以预测？}}
 \end{frame}
 
@@ -129,7 +174,7 @@
     {\NWUCard{总体误差}{报告 MAE 和测试样本数。若关心少量大误差，可同时报告 RMSE。}}
     {\NWUCard[NWUPaleGreen]{空间异质性}{用相同色标绘制估计图和参考图，在误差图上寻找成片高估或低估。}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{分组比较}{按建成区、绿地等地表类型分别计算误差，核对各组样本数。}}
+    {\NWUCard[NWUPaleGray]{分组比较}{按建成区、绿地等地表类型分别计算误差，核对各组样本数。}}
     {\NWUCard[NWUPaleGray]{课堂问题}{当两个模型的 MAE 相近，哪一种更适合识别局地高温？需要查看什么证据？}}
 \end{frame}
 
@@ -138,7 +183,7 @@
     {\NWUCard{随机划分}{适合观察与已有样本相似的位置。相邻像元同时进入训练和测试，可能得到偏乐观的结果。}}
     {\NWUCard[NWUPaleGreen]{空间留出}{检验对未见街区的迁移能力。留出区域越不同，任务越接近跨区域应用。}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{时间留出}{检验模型能否应用到未见日期。预处理与调参也只能使用训练日期的数据。}}
+    {\NWUCard[NWUPaleGray]{时间留出}{检验模型能否应用到未见日期。预处理与调参也只能使用训练日期的数据。}}
     {\NWUCard[NWUPaleGray]{讨论}{你的实际任务是哪一种？先选验证方案，再解释分数。}}
 \end{frame}
 
@@ -159,7 +204,7 @@
     {\NWUCard{遮挡范围变大}{训练只见过零散缺测，测试却是连续云区。你会怎样设计模拟遮挡实验？}}
     {\NWUCard[NWUPaleGreen]{应用区域改变}{新城区的建筑密度和绿地比例与训练区不同，你需要怎样的证据来判断模型是否可用？}}
   \NWUTwoColumns
-    {\NWUCard[NWUPaleGold]{小组任务}{选一个情景，提出合理的测试划分和与应用有关的误差指标。}}
+    {\NWUCard[NWUPaleGray]{小组任务}{选一个情景，提出合理的测试划分和与应用有关的误差指标。}}
     {\NWUCard[NWUPaleGray]{汇报}{说明你最想查看哪张图，以及这张图怎样帮助你作判断。}}
 \end{frame}
 
@@ -187,6 +232,109 @@
   \end{enumerate}
 
   \NWUCard[NWUPaleGreen]{课后思考}{如果只有有云观测，无法知道真正缺测区域的温度，你会怎样界定能够验证的结论？}
+\end{frame}
+
+\section{内容组织}
+
+\begin{frame}[t]
+  \NWUTitleContent[
+    subtitle={核心概念},
+    aside={\ClassRasterExample}
+  ]{时空缺测重建}{
+    \NWUContentHeading{从有限观测推断缺测值}
+    云覆盖会让热红外影像出现连续空缺。可以结合相邻日期与周边像元的观测，估计缺测区域的地表温度。
+    \NWUCallout{\textcolor{NWUGold}{课堂任务}}{留出有观测的区域，再验证重建结果。}
+  }
+\end{frame}
+
+\begin{frame}[t]{数据预处理清单}
+  \NWUGroupedList{
+    \NWUGroup{空间与时间对齐}{先统一数据的空间参考和时间尺度。}{
+      \NWUPoint{坐标参考系与像元大小}
+      \NWUPoint{观测日期与时间间隔}
+    }
+    \NWUGroup{质量筛选与标记}{保留可靠观测，并单独标记缺测位置。}{
+      \NWUPoint{云和无效像元掩膜}
+      \NWUPoint{缺测比例与空间分布}
+    }
+    \NWUGroup{训练与测试划分}{预留独立时段或区域用于模型评估。}{
+      \NWUPoint{按连续时段留出}
+      \NWUPoint{按空间区域留出}
+    }
+  }
+\end{frame}
+
+\begin{frame}[t]{三类观测数据}
+  \NWUParallel{
+    \NWUPeer[][\ClassLayoutIcon{grid}]{遥感影像}{覆盖城市及周边区域，提供连续的空间信息。}
+    \NWUPeer[][\ClassLayoutIcon{pin}]{地面站点}{记录固定位置的观测，可作独立验证参考。}
+    \NWUPeer[][\ClassLayoutIcon{clock}]{气象序列}{记录逐日气象变化，辅助解释温度波动。}
+  }
+\end{frame}
+
+\section{关系表达}
+
+\begin{frame}[t]{两种模型验证方式}
+  \NWUCompare{随机留出}{空间留出}{
+    \NWUCompareRow{划分单位}{随机抽取像元}{整块留出街区或区域}
+    \NWUCompareRow{检验问题}{能否补全已见区域的缺测？}{能否推广到未见区域？}
+    \NWUCompareRow{适用任务}{补全同一地区的影像}{评估模型的空间迁移能力}
+  }
+\end{frame}
+
+\begin{frame}[t]{缺测重建工作流程}
+  \NWUProcess{
+    \NWUStep[\ClassLayoutIcon{layers}]{整理观测}{统一时空尺度，标出无效观测。}
+    \NWUStep[\ClassLayoutIcon{grid}]{构建特征}{组合邻域像元与相邻日期观测。}
+    \NWUStep[\ClassLayoutIcon{network}]{训练模型}{拟合输入特征与温度的关系。}
+    \NWUStep[\ClassLayoutIcon{check}]{评估结果}{用留出的样本计算预测误差。}
+  }
+\end{frame}
+
+\begin{frame}[t]{数据分类}
+  \NWUHierarchy{训练输入}{
+    \NWUBranch{遥感观测}{热红外亮温}{多光谱反射率}
+    \NWUBranch[NWUPaleGreen]{辅助数据}{土地覆盖}{气象再分析}
+  }
+\end{frame}
+
+\begin{frame}[t]{融合时空信息}
+  \NWUConverge{地表温度重建}{利用同一模型估计空缺像元。}{
+    \NWUSource[][\ClassLayoutIcon{grid}]{空间信息}{周边像元的温度与地表特征。}
+    \NWUSource[NWUPaleGreen][\ClassLayoutIcon{clock}]{时间信息}{相邻日期的观测与气象变化。}
+  }
+\end{frame}
+
+\begin{frame}[t]{按缺测特征选择方法}
+  \NWUMatrix{零散缺测}{连续缺测}{短时缺测}{长时缺测}{
+    \NWUCell{局部插值}{参考周边观测或邻近日的值。}
+    \NWUCell[NWUPaleGreen]{多源融合}{引入临近日期或其他传感器。}
+    \NWUCell[NWUPaleGray]{时序建模}{利用季节变化与长期序列。}
+    \NWUCell[NWUPaleGray]{\textcolor{NWUGold}{联合约束}}{同时引入空间与时间信息。}
+  }
+\end{frame}
+
+\begin{frame}[t]{有无副标题，色带会随内容改变高度}
+  \noindent
+  \begin{minipage}[t]{.32\linewidth}\vspace{0pt}
+    \NWUTitleContent{时空缺测重建}{
+      \NWUContentHeading{省略副标题}
+      直接填写标题与正文。内容从色带下方开始。
+    }
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.32\linewidth}\vspace{0pt}
+    \NWUTitleContent[subtitle={}]{时空缺测重建}{
+      \NWUContentHeading{传入空副标题}
+      副标题为空时，色带与省略副标题时等高。
+    }
+  \end{minipage}\hfill
+  \begin{minipage}[t]{.32\linewidth}\vspace{0pt}
+    \NWUTitleContent[subtitle={核心概念}]{时空缺测重建}{
+      \NWUContentHeading{填写副标题}
+      色带为副标题增高，正文随内容自然下移。
+    }
+  \end{minipage}\par
+  \NWUCard{长标题也能换行}{标题需要多行时，色带随行数增高。标题和正文都保留原有字号。}
 \end{frame}
 
 \NWUUnsectioned

@@ -1,5 +1,5 @@
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{nwu}[2026/11/29 Northwest University academic slides]
+\ProvidesPackage{nwu}[2026/12/09 Northwest University academic slides]
 \RequirePackage{iftex}
 \ifXeTeX\else
   \PackageError{nwu}{Compile with XeLaTeX}{Run latexmk -xelatex on the source.}
@@ -49,19 +49,29 @@
         \setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}}}}}
 
 \definecolor{NWUBlue}{HTML}{144DB6}
-\definecolor{NWUActive}{HTML}{1265D4}
-\definecolor{NWUNavy}{HTML}{183861}
-\definecolor{NWUVisited}{HTML}{214778}
 \definecolor{NWUInk}{HTML}{152A47}
 \definecolor{NWUMuted}{HTML}{425871}
-\definecolor{NWULine}{HTML}{C3D0DF}
-\definecolor{NWUDot}{HTML}{B4C6DF}
-\definecolor{NWUPaleBlue}{HTML}{EAF2FC}
-\definecolor{NWUPaleGreen}{HTML}{E8F3EA}
-\definecolor{NWUPaleGold}{HTML}{FFF2D7}
 \definecolor{NWUPaleGray}{HTML}{EFF2F5}
-\definecolor{NWUGreen}{HTML}{295F4B}
-\definecolor{NWUGold}{HTML}{7C5017}
+\definecolor{NWUGreen}{HTML}{496E70}
+\definecolor{NWUGold}{HTML}{815311}
+\definecolor{NWUColorBase}{HTML}{263447}
+\NewDocumentCommand\NWUThemeColors{m m m}{%
+  % Snapshot input expressions before overwriting the theme color names.
+  \colorlet{NWUPrimaryInput}{#1}%
+  \colorlet{NWUSecondaryInput}{#2}%
+  \colorlet{NWUAccentInput}{#3}%
+  \colorlet{NWUBlue}{NWUPrimaryInput}%
+  \colorlet{NWUGreen}{NWUSecondaryInput}%
+  \colorlet{NWUGold}{NWUAccentInput}%
+  \colorlet{NWUActive}{NWUBlue!90!white}%
+  \colorlet{NWUNavy}{NWUBlue!30!NWUColorBase}%
+  \colorlet{NWUVisited}{NWUBlue!55!NWUColorBase}%
+  \colorlet{NWULine}{NWUBlue!20!white}%
+  \colorlet{NWUDot}{NWUBlue!28!white}%
+  \colorlet{NWUPaleBlue}{NWUBlue!8!white}%
+  \colorlet{NWUPaleGreen}{NWUGreen!13!white}%
+  \colorlet{NWUPaleGold}{NWUGold!10!white}}
+\NWUThemeColors{NWUBlue}{NWUGreen}{NWUGold}
 \setbeamercolor{normal text}{fg=NWUInk,bg=white}
 \setbeamercolor{structure}{fg=NWUBlue}
 
@@ -310,3 +320,704 @@
     \NWULabel[text=white!92]{75}{269}{810}{44}{25}{#4}
     \NWULabel[text=white!88]{150}{315}{660}{48}{18}{#5}
   \end{NWUCoverSlide}}
+
+% Flow layouts for ordinary Beamer frames. All dimensions refer to the current
+% line width. Card rows are measured first so corresponding cells stay aligned.
+\ExplSyntaxOn
+\keys_define:nn { nwu / layout } {
+  gap        .dim_set:N = \l_nwu_layout_gap_dim,
+  padding    .dim_set:N = \l_nwu_layout_padding_dim,
+  radius     .dim_set:N = \l_nwu_layout_radius_dim,
+  primary    .tl_set:N  = \l_nwu_layout_primary_tl,
+  secondary  .tl_set:N  = \l_nwu_layout_secondary_tl,
+  accent     .tl_set:N  = \l_nwu_layout_accent_tl,
+  blue-fill  .tl_set:N  = \l_nwu_layout_blue_tl,
+  green-fill .tl_set:N  = \l_nwu_layout_green_tl,
+  gold-fill  .tl_set:N  = \l_nwu_layout_gold_tl,
+  gray-fill  .tl_set:N  = \l_nwu_layout_gray_tl,
+  result-fill .tl_set:N = \l_nwu_layout_result_tl,
+}
+\NewDocumentCommand\NWULayoutSetup{m}{\keys_set:nn { nwu / layout } {#1}}
+\NWULayoutSetup{
+  gap=14bp, padding=16bp, radius=12bp, primary=NWUBlue,
+  secondary=NWUGreen, accent=NWUGold, blue-fill=NWUPaleBlue,
+  green-fill=NWUPaleGreen, gold-fill=NWUPaleGold, gray-fill=NWUPaleGray,
+  result-fill=NWUNavy,
+}
+
+\keys_define:nn { nwu / title-content } {
+  subtitle .tl_set:N = \l_nwu_layout_subtitle_tl,
+  aside    .tl_set:N = \l_nwu_layout_aside_tl,
+}
+\seq_new:N \l_nwu_layout_items_seq
+\seq_new:N \l_nwu_layout_decorated_seq
+\box_new:N \l_nwu_layout_content_box
+\box_new:N \l_nwu_layout_aside_box
+\box_new:N \l_nwu_layout_result_box
+\box_new:N \l_nwu_layout_header_box
+\box_new:N \l_nwu_layout_icon_box
+\dim_new:N \l_nwu_layout_width_dim
+\dim_new:N \l_nwu_layout_cell_dim
+\dim_new:N \l_nwu_layout_inner_dim
+\dim_new:N \l_nwu_layout_height_dim
+\dim_new:N \l_nwu_layout_step_dim
+\dim_new:N \l_nwu_layout_label_width_dim
+\dim_new:N \l_nwu_layout_aside_width_dim
+\dim_new:N \l_nwu_layout_result_width_dim
+\dim_new:N \l_nwu_layout_wires_width_dim
+\dim_new:N \l_nwu_layout_y_dim
+\dim_new:N \l_nwu_layout_table_height_dim
+\int_new:N \l_nwu_layout_count_int
+\tl_new:N \l_nwu_layout_fill_tl
+\tl_new:N \l_nwu_layout_tone_tl
+\cs_generate_variant:Nn \hbox_set:Nn {cn}
+\cs_generate_variant:Nn \box_ht:N {c}
+\cs_generate_variant:Nn \box_dp:N {c}
+
+\cs_new:Npn \nwu_layout_fill:n #1 {
+  \int_case:nnF {\int_mod:nn {#1-1}{4}} {
+    {0}{\l_nwu_layout_blue_tl} {1}{\l_nwu_layout_gray_tl}
+    {2}{\l_nwu_layout_blue_tl}
+  } {\l_nwu_layout_gray_tl}
+}
+\cs_new:Npn \nwu_layout_tone:n #1 {
+  \int_case:nnF {\int_mod:nn {#1-1}{4}} {
+    {0}{\l_nwu_layout_primary_tl} {1}{NWUNavy}
+    {2}{\l_nwu_layout_primary_tl}
+  } {NWUNavy}
+}
+\cs_new_protected:Npn \nwu_layout_collect:n #1 {
+  \seq_clear:N \l_nwu_layout_items_seq
+  #1
+  \int_set:Nn \l_nwu_layout_count_int {\seq_count:N \l_nwu_layout_items_seq}
+}
+\cs_new_protected:Npn \nwu_layout_choose_fill:nn #1#2 {
+  \tl_set:Nn \l_nwu_layout_fill_tl {#1}
+  \tl_if_blank:nT {#1}{\tl_set:Nn \l_nwu_layout_fill_tl {\nwu_layout_fill:n {#2}}}
+  \tl_set:Nn \l_nwu_layout_tone_tl {\nwu_layout_tone:n {#2}}
+  \str_if_eq:eeT {\l_nwu_layout_fill_tl}{\l_nwu_layout_green_tl}
+    {\tl_set_eq:NN \l_nwu_layout_tone_tl \l_nwu_layout_secondary_tl}
+  \str_if_eq:eeT {\l_nwu_layout_fill_tl}{\l_nwu_layout_gold_tl}
+    {\tl_set_eq:NN \l_nwu_layout_tone_tl \l_nwu_layout_accent_tl}
+}
+\cs_new_protected:Npn \nwu_layout_badge:nn #1#2 {
+  \begin{tikzpicture}[baseline=(badge.base)]
+    \node[circle,minimum~size=39bp,inner~sep=3bp,fill=#1,
+      text=white,font=\NWUFont{19}\bfseries] (badge) {#2};
+  \end{tikzpicture}
+}
+\cs_new_protected:Npn \nwu_layout_icon:n #1 {
+  \tl_if_blank:nF {#1}{
+    \noindent
+    \begin{tikzpicture}
+      \node[circle,fill=white,minimum~size=63bp,inner~sep=0bp] {#1};
+    \end{tikzpicture}
+  }
+}
+\cs_new_protected:Npn \nwu_layout_stack:nnnn #1#2#3#4 {
+  \tl_if_blank:nF {#2}{\par\centering #2\par\vspace{10bp}}
+  {\NWUFont{24}\bfseries\color{#1}\centering #3\par}
+  \tl_if_blank:nF {#4}{
+    \vspace{10bp}
+    {\color{NWULine}\hrule height .8bp}
+    \vspace{12bp}
+    {\NWUFont{19}\rmfamily\color{NWUInk}\justifying #4\par}
+  }
+}
+\cs_new_protected:Npn \nwu_layout_panel:nnnn #1#2#3#4 {
+  \begin{tikzpicture}[baseline=(panel.base)]
+    \node[inner~sep=0bp,outer~sep=0bp,rounded~corners=\l_nwu_layout_radius_dim,
+      fill=#2,draw=#3,line~width=.75bp] (panel)
+      {\begin{minipage}[c][\l_nwu_layout_height_dim][c]{#1}
+        \noindent\hbox_to_wd:nn {\linewidth}{\hss #4\hss}\par
+      \end{minipage}};
+    \pgfresetboundingbox
+    \path[use~as~bounding~box] (panel.south~west) rectangle (panel.north~east);
+  \end{tikzpicture}
+}
+\cs_new_protected:Npn \nwu_layout_start: {
+  \par\addvspace{8bp}\noindent
+  \dim_set:Nn \l_nwu_layout_width_dim {\linewidth}
+}
+\cs_new_protected:Npn \nwu_layout_end: {\par\addvspace{4bp}}
+\cs_new_protected:Npn \nwu_layout_box_set:cn #1#2 {
+  \box_if_exist:cF {#1}{\box_new:c {#1}}
+  \hbox_set:cn {#1}{\begin{minipage}[c]{\l_nwu_layout_inner_dim} #2\end{minipage}}
+}
+\cs_new_protected:Npn \nwu_layout_measure_item:nnnnn #1#2#3#4#5 {
+  \dim_set:Nn \l_nwu_layout_inner_dim {\l_nwu_layout_cell_dim-2\l_nwu_layout_padding_dim}
+  \nwu_layout_box_set:cn {l_nwu_layout_item_#1_box}{
+    \nwu_layout_choose_fill:nn {#2}{#1}
+    \nwu_layout_stack:nnnn {\l_nwu_layout_tone_tl}{#3}{#4}{#5}
+  }
+  \dim_set:Nn \l_nwu_layout_height_dim {
+    \dim_max:nn {\l_nwu_layout_height_dim}{
+      \box_ht:c {l_nwu_layout_item_#1_box} + \box_dp:c {l_nwu_layout_item_#1_box}
+      + 2\l_nwu_layout_padding_dim
+    }
+  }
+}
+\cs_new_protected:Npn \nwu_layout_show_item:nnnnn #1#2#3#4#5 {
+  \nwu_layout_choose_fill:nn {#2}{#1}
+  \nwu_layout_panel:nnnn {\l_nwu_layout_cell_dim}{\l_nwu_layout_fill_tl}{none}
+    {\box_use:c {l_nwu_layout_item_#1_box}}
+}
+\cs_new_protected:Npn \nwu_layout_arrow:n #1 {
+  \begin{tikzpicture}[baseline=0bp]
+    \path[use~as~bounding~box] (0,0) rectangle (#1,1bp);
+    \draw[->,>=stealth,\l_nwu_layout_primary_tl,line~width=1.6bp]
+      (4bp,0) -- (\dim_eval:n {#1-4bp},0);
+  \end{tikzpicture}
+}
+
+% The title strip and the body are ordinary boxes. Their heights follow the
+% actual material, including a title that wraps, and no space is reserved for
+% an omitted or explicitly empty subtitle.
+\NewDocumentCommand\NWUTitleContent{O{} m +m}{
+  \group_begin:
+  \tl_clear:N \l_nwu_layout_subtitle_tl
+  \tl_clear:N \l_nwu_layout_aside_tl
+  \keys_set:nn { nwu / title-content } {#1}
+  \nwu_layout_start:
+  \dim_set:Nn \l_nwu_layout_inner_dim {\linewidth-2\l_nwu_layout_padding_dim}
+  \hbox_set:Nn \l_nwu_layout_header_box {
+    \begin{minipage}[c]{\l_nwu_layout_inner_dim}
+      \tl_if_blank:VF \l_nwu_layout_subtitle_tl {
+        {\NWUFont{18}\color{white!90}\raggedright \l_nwu_layout_subtitle_tl\par}
+        \vspace{5bp}
+      }
+      {\NWUFont{33}\bfseries\color{white}\raggedright #2\par}
+    \end{minipage}
+  }
+  \dim_set:Nn \l_nwu_layout_height_dim {
+    \box_ht:N \l_nwu_layout_header_box + \box_dp:N \l_nwu_layout_header_box +
+    2\l_nwu_layout_padding_dim
+  }
+  \nwu_layout_panel:nnnn {\linewidth}{\l_nwu_layout_primary_tl}{none}
+    {\box_use:N \l_nwu_layout_header_box}
+  \par\vspace{\l_nwu_layout_gap_dim}\noindent
+  \dim_set_eq:NN \l_nwu_layout_cell_dim \l_nwu_layout_inner_dim
+  \tl_if_blank:VF \l_nwu_layout_aside_tl {
+    \dim_set:Nn \l_nwu_layout_aside_width_dim {.42\linewidth}
+    \dim_set:Nn \l_nwu_layout_cell_dim {
+      \linewidth-\l_nwu_layout_aside_width_dim-\l_nwu_layout_gap_dim
+      -2\l_nwu_layout_padding_dim
+    }
+  }
+  \hbox_set:Nn \l_nwu_layout_content_box {
+    \begin{minipage}[c]{\l_nwu_layout_cell_dim}
+      \NWUFont{22}\rmfamily\color{NWUInk}\justifying #3\par
+    \end{minipage}
+  }
+  \tl_if_blank:VTF \l_nwu_layout_aside_tl {
+    \dim_set:Nn \l_nwu_layout_height_dim {
+      \box_ht:N \l_nwu_layout_content_box + \box_dp:N \l_nwu_layout_content_box +
+      2\l_nwu_layout_padding_dim
+    }
+    \nwu_layout_panel:nnnn {\linewidth}{white}{NWULine}
+      {\box_use:N \l_nwu_layout_content_box}
+  }{
+    \hbox_set:Nn \l_nwu_layout_aside_box {
+      \begin{minipage}[c]{\dim_eval:n {\l_nwu_layout_aside_width_dim-2\l_nwu_layout_padding_dim}}
+        \NWUFont{18}\centering \l_nwu_layout_aside_tl\par
+      \end{minipage}
+    }
+    \dim_set:Nn \l_nwu_layout_height_dim {
+      \dim_max:nn {268bp}{
+        \dim_max:nn {\box_ht:N \l_nwu_layout_content_box + \box_dp:N \l_nwu_layout_content_box}
+          {\box_ht:N \l_nwu_layout_aside_box + \box_dp:N \l_nwu_layout_aside_box}
+        + 2\l_nwu_layout_padding_dim
+      }
+    }
+    \hbox_to_wd:nn {\linewidth} {
+      \nwu_layout_panel:nnnn
+        {\dim_eval:n {\l_nwu_layout_cell_dim+2\l_nwu_layout_padding_dim}}
+        {white}{NWULine}{\box_use:N \l_nwu_layout_content_box}
+      \hfil
+      \nwu_layout_panel:nnnn {\l_nwu_layout_aside_width_dim}
+        {\l_nwu_layout_gray_tl}{NWULine}{\box_use:N \l_nwu_layout_aside_box}
+    }
+  }
+  \nwu_layout_end:
+  \group_end:
+}
+
+\NewDocumentCommand\NWUContentHeading{m}{
+  \par{\NWUFont{26}\sffamily\bfseries\color{NWUInk}#1\par}
+  \vspace{8bp}
+}
+\NewDocumentCommand\NWUCallout{m +m}{
+  \par\vspace{8bp}\noindent
+  \group_begin:
+  \setlength\fboxsep{8bp}
+  \colorbox{\l_nwu_layout_blue_tl}{
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{
+      \NWUFont{18}\justifying
+      {\sffamily\bfseries\color{\l_nwu_layout_primary_tl}#1}\quad #2
+    }
+  }
+  \group_end:\par
+}
+
+\NewDocumentCommand\NWUGroup{O{} m +m +m}{
+  \seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{#2}{#3}{#4}}
+}
+\cs_new_protected:Npn \nwu_layout_group_row:nnnnn #1#2#3#4#5 {
+  \nwu_layout_choose_fill:nn {#2}{#1}
+  \dim_set:Nn \l_nwu_layout_label_width_dim {.47\l_nwu_layout_width_dim}
+  \dim_set:Nn \l_nwu_layout_aside_width_dim {
+    \l_nwu_layout_width_dim-\l_nwu_layout_label_width_dim-100bp-2\l_nwu_layout_padding_dim
+  }
+  \hbox_set:Nn \l_nwu_layout_content_box {
+    \begin{minipage}[c]{\l_nwu_layout_label_width_dim}
+      {\NWUFont{24}\bfseries\color{NWUInk}#3\par}
+      \vspace{5bp}
+      {\NWUFont{19}\rmfamily\color{NWUMuted}\justifying #4\par}
+    \end{minipage}
+  }
+  \hbox_set:Nn \l_nwu_layout_aside_box {
+    \begin{minipage}[c]{\l_nwu_layout_aside_width_dim}
+      \NWUFont{17}\color{NWUInk}\parindent=0pt
+      \def\NWUPoint##1{
+        \par\noindent
+        \hangindent=14bp\hangafter=1
+        \makebox[14bp][l]{\color{\l_nwu_layout_primary_tl}\textbullet}##1\par
+      }
+      #5\par
+    \end{minipage}
+  }
+  \dim_set:Nn \l_nwu_layout_height_dim {
+    \dim_max:nn {102bp}{
+      \dim_max:nn {\box_ht:N \l_nwu_layout_content_box + \box_dp:N \l_nwu_layout_content_box}
+        {\box_ht:N \l_nwu_layout_aside_box + \box_dp:N \l_nwu_layout_aside_box}
+      + 2\l_nwu_layout_padding_dim
+    }
+  }
+  \nwu_layout_panel:nnnn {\l_nwu_layout_width_dim}{\l_nwu_layout_fill_tl}{NWULine}{
+    \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+      \hfil
+      \nwu_layout_badge:nn {\l_nwu_layout_tone_tl}{\int_compare:nNnT{#1}<{10}{0}#1}
+      \hfil
+      \box_use:N \l_nwu_layout_content_box
+      \hfil
+      \raisebox{-24bp}{\color{NWULine}\rule{.8bp}{48bp}}
+      \hfil
+      \box_use:N \l_nwu_layout_aside_box
+      \hfil
+    }
+  }
+}
+\NewDocumentCommand\NWUGroupedList{+m}{
+  \group_begin:
+  \nwu_layout_collect:n {#1}
+  \nwu_layout_start:
+  \vbox{
+    \offinterlineskip
+    \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+      \int_compare:nNnT {##1}>{1}{\vskip\l_nwu_layout_gap_dim}
+      \hbox{\nwu_layout_group_row:nnnnn {##1}##2}
+    }
+  }
+  \nwu_layout_end:
+  \group_end:
+}
+
+\NewDocumentCommand\NWUPeer{O{} O{} m +m}{
+  \tl_if_blank:nTF {#2}
+    {\seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{}{#3}{#4}}}
+    {\seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{\nwu_layout_icon:n {#2}}{#3}{#4}}}
+}
+\NewDocumentCommand\NWUStep{O{} m +m}{
+  \seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{#2}{#3}}
+}
+\cs_new_protected:Npn \nwu_layout_step_icon:nn #1#2 {
+  \nwu_layout_badge:nn {\l_nwu_layout_primary_tl}{#1}\par
+  \tl_if_blank:nF {#2}{\vspace{14bp}\nwu_layout_icon:n {#2}\par}
+}
+\cs_new_protected:Npn \nwu_layout_process_item:nnnn #1#2#3#4 {
+  \seq_put_right:Nn \l_nwu_layout_decorated_seq
+    {{\l_nwu_layout_blue_tl}
+     {\nwu_layout_step_icon:nn {#1}{#2}}{#3}{#4}}
+}
+\cs_new_protected:Npn \nwu_layout_peer_row:nn #1#2 {
+  \int_compare:nNnT {\l_nwu_layout_count_int}>{0}{
+    \dim_set:Nn \l_nwu_layout_step_dim {#1}
+    \dim_set:Nn \l_nwu_layout_cell_dim {
+      (\l_nwu_layout_width_dim-\l_nwu_layout_step_dim*(\l_nwu_layout_count_int-1))
+      /\l_nwu_layout_count_int
+    }
+    \dim_set:Nn \l_nwu_layout_height_dim {#2}
+    \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+      \nwu_layout_measure_item:nnnnn {##1}##2
+    }
+    \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+      \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+        \int_compare:nNnT {##1}>{1}{
+          \dim_compare:nNnTF {\l_nwu_layout_step_dim}={\l_nwu_layout_gap_dim}
+            {\hskip\l_nwu_layout_step_dim}
+            {\nwu_layout_arrow:n {\l_nwu_layout_step_dim}}
+        }
+        \nwu_layout_show_item:nnnnn {##1}##2
+      }
+      \hss
+    }
+  }
+}
+\NewDocumentCommand\NWUParallel{+m}{
+  \group_begin:
+  \nwu_layout_collect:n {#1}
+  \nwu_layout_start:
+  \nwu_layout_peer_row:nn {\l_nwu_layout_gap_dim}{306bp}
+  \nwu_layout_end:
+  \group_end:
+}
+\NewDocumentCommand\NWUProcess{+m}{
+  \group_begin:
+  \nwu_layout_collect:n {#1}
+  \seq_clear:N \l_nwu_layout_decorated_seq
+  \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {\nwu_layout_process_item:nnnn {##1}##2}
+  \seq_set_eq:NN \l_nwu_layout_items_seq \l_nwu_layout_decorated_seq
+  \nwu_layout_start:
+  \nwu_layout_peer_row:nn {\l_nwu_layout_gap_dim+18bp}{306bp}
+  \nwu_layout_end:
+  \group_end:
+}
+
+\NewDocumentCommand\NWUCompareRow{m +m +m}{
+  \seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{#2}{#3}}
+}
+\cs_new_protected:Npn \nwu_layout_compare_text:n #1 {
+  \NWUFont{20}\rmfamily\color{NWUInk}\justifying #1\par
+}
+\cs_new_protected:Npn \nwu_layout_compare_row:nnnn #1#2#3#4 {
+  \nwu_layout_box_set:cn {l_nwu_layout_compare_left_#1_box}
+    {\nwu_layout_compare_text:n {#3}}
+  \nwu_layout_box_set:cn {l_nwu_layout_compare_right_#1_box}
+    {\nwu_layout_compare_text:n {#4}}
+  \dim_set:Nn \l_nwu_layout_height_dim {
+    \dim_max:nn {83bp}{
+      \dim_max:nn {
+        \box_ht:c {l_nwu_layout_compare_left_#1_box} +
+        \box_dp:c {l_nwu_layout_compare_left_#1_box}
+      } {
+        \box_ht:c {l_nwu_layout_compare_right_#1_box} +
+        \box_dp:c {l_nwu_layout_compare_right_#1_box}
+      } + 2\l_nwu_layout_padding_dim
+    }
+  }
+  \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+    \nwu_layout_panel:nnnn {\l_nwu_layout_label_width_dim}{\l_nwu_layout_gray_tl}{none}{
+      \parbox[c]{\dim_eval:n {\l_nwu_layout_label_width_dim-13bp}}{
+        \NWUFont{20}\bfseries\centering #2\par
+      }
+    }
+    \hfil
+    \nwu_layout_panel:nnnn {\l_nwu_layout_cell_dim}{\l_nwu_layout_blue_tl}{none}
+      {\box_use:c {l_nwu_layout_compare_left_#1_box}}
+    \hfil
+    \nwu_layout_panel:nnnn {\l_nwu_layout_cell_dim}{\l_nwu_layout_green_tl}{none}
+      {\box_use:c {l_nwu_layout_compare_right_#1_box}}
+  }
+}
+\cs_new_protected:Npn \nwu_layout_compare_heading:nn #1#2 {
+  \nwu_layout_panel:nnnn {\l_nwu_layout_cell_dim}{#1}{none}{
+    \parbox[c]{\l_nwu_layout_inner_dim}{
+      \NWUFont{24}\bfseries\color{white}\centering #2\par
+    }
+  }
+}
+\NewDocumentCommand\NWUCompare{m m +m}{
+  \group_begin:
+  \nwu_layout_collect:n {#3}
+  \nwu_layout_start:
+  \dim_set:Nn \l_nwu_layout_label_width_dim {.17\linewidth}
+  \dim_set:Nn \l_nwu_layout_cell_dim {
+    (\linewidth-\l_nwu_layout_label_width_dim-2\l_nwu_layout_gap_dim)/2
+  }
+  \dim_set:Nn \l_nwu_layout_inner_dim {\l_nwu_layout_cell_dim-2\l_nwu_layout_padding_dim}
+  \vbox{
+    \offinterlineskip
+    \dim_set:Nn \l_nwu_layout_height_dim {62bp}
+    \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+      \hfil
+      \nwu_layout_compare_heading:nn {\l_nwu_layout_primary_tl}{#1}
+      \hskip\l_nwu_layout_gap_dim
+      \nwu_layout_compare_heading:nn {\l_nwu_layout_secondary_tl}{#2}
+    }
+    \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+      \vskip6bp
+      \hbox{\nwu_layout_compare_row:nnnn {##1}##2}
+    }
+  }
+  \nwu_layout_end:
+  \group_end:
+}
+
+\NewDocumentCommand\NWUBranch{O{} m m m}{
+  \seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{#2}{#3}{#4}}
+}
+\cs_new_protected:Npn \nwu_layout_tree_wires:nnn #1#2#3 {
+  \begin{tikzpicture}[x=1bp,y=-1bp]
+    \path[use~as~bounding~box] (0,0) rectangle (#1,52);
+    \draw[\l_nwu_layout_primary_tl,line~width=1.6bp]
+      (\dim_eval:n {#1/2},0) -- +(0,26);
+    \draw[\l_nwu_layout_primary_tl,line~width=1.6bp]
+      (\dim_eval:n {#2/2},26) -- (\dim_eval:n {#1-#2/2},26);
+    \int_step_inline:nn {#3} {
+      \draw[\l_nwu_layout_primary_tl,line~width=1.6bp]
+        (\dim_eval:n {#2/2+(#2+2\l_nwu_layout_gap_dim)*(##1-1)},26)
+        -- +(0,26);
+    }
+  \end{tikzpicture}
+}
+\cs_new_protected:Npn \nwu_layout_measure_branch:nnnnn #1#2#3#4#5 {
+  \dim_set:Nn \l_nwu_layout_inner_dim {
+    \l_nwu_layout_cell_dim-2\l_nwu_layout_padding_dim
+  }
+  \nwu_layout_box_set:cn {l_nwu_layout_item_#1_box}{
+    \nwu_layout_choose_fill:nn {#2}{#1}
+    \centering
+    {\NWUFont{25}\bfseries\color{\l_nwu_layout_tone_tl}#3\par}
+    \dim_set:Nn \l_nwu_layout_aside_width_dim {(\linewidth-10bp)/2}
+    \hbox_set:Nn \l_nwu_layout_content_box {
+      \parbox[c]{\dim_eval:n {\l_nwu_layout_aside_width_dim-14bp}}{
+        \NWUFont{18}\centering #4\par
+      }
+    }
+    \hbox_set:Nn \l_nwu_layout_aside_box {
+      \parbox[c]{\dim_eval:n {\l_nwu_layout_aside_width_dim-14bp}}{
+        \NWUFont{18}\centering #5\par
+      }
+    }
+    \begin{tikzpicture}[x=1bp,y=-1bp]
+      \draw[\l_nwu_layout_tone_tl,line~width=1bp]
+        (0,2) -- (0,15) -- (\dim_eval:n {(.25\linewidth)+2.5bp},15) -- +(0,12);
+      \draw[\l_nwu_layout_tone_tl,line~width=1bp]
+        (0,15) -- (\dim_eval:n {(-.25\linewidth)-2.5bp},15) -- +(0,12);
+    \end{tikzpicture}\par\nointerlineskip
+    \dim_set:Nn \l_nwu_layout_height_dim {
+      \dim_max:nn {53bp}{
+        \dim_max:nn {\box_ht:N \l_nwu_layout_content_box + \box_dp:N \l_nwu_layout_content_box}
+          {\box_ht:N \l_nwu_layout_aside_box + \box_dp:N \l_nwu_layout_aside_box}
+        + 12bp
+      }
+    }
+    \hbox_to_wd:nn {\linewidth}{
+      \nwu_layout_panel:nnnn {\l_nwu_layout_aside_width_dim}{white}{none}
+        {\box_use:N \l_nwu_layout_content_box}
+      \hfil
+      \nwu_layout_panel:nnnn {\l_nwu_layout_aside_width_dim}{white}{none}
+        {\box_use:N \l_nwu_layout_aside_box}
+    }
+  }
+  \dim_set:Nn \l_nwu_layout_height_dim {
+    \dim_max:nn {\l_nwu_layout_height_dim}{
+      \box_ht:c {l_nwu_layout_item_#1_box} + \box_dp:c {l_nwu_layout_item_#1_box}
+      + 2\l_nwu_layout_padding_dim
+    }
+  }
+}
+\NewDocumentCommand\NWUHierarchy{m +m}{
+  \group_begin:
+  \nwu_layout_collect:n {#2}
+  \nwu_layout_start:
+  \int_compare:nNnT {\l_nwu_layout_count_int}>{0}{
+    \dim_set:Nn \l_nwu_layout_cell_dim {
+      (\linewidth-\l_nwu_layout_gap_dim*(2*(\l_nwu_layout_count_int-1)))/\l_nwu_layout_count_int
+    }
+    \vbox{
+      \offinterlineskip
+      \hbox_set:Nn \l_nwu_layout_header_box {
+        \parbox[c]{\dim_eval:n {.36\l_nwu_layout_width_dim-2\l_nwu_layout_padding_dim}}{
+          \NWUFont{27}\bfseries\color{white}\centering #1\par
+        }
+      }
+      \dim_set:Nn \l_nwu_layout_height_dim {
+        \dim_max:nn {72bp}{
+          \box_ht:N \l_nwu_layout_header_box + \box_dp:N \l_nwu_layout_header_box
+          + 2\l_nwu_layout_padding_dim
+        }
+      }
+      \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+        \hfil
+        \nwu_layout_panel:nnnn {\dim_eval:n {.36\l_nwu_layout_width_dim}}
+          {\l_nwu_layout_primary_tl}{none}{\box_use:N \l_nwu_layout_header_box}
+        \hfil
+      }
+      \hbox{\nwu_layout_tree_wires:nnn {\l_nwu_layout_width_dim}
+        {\l_nwu_layout_cell_dim}{\l_nwu_layout_count_int}}
+      \dim_set:Nn \l_nwu_layout_height_dim {188bp}
+      \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+        \nwu_layout_measure_branch:nnnnn {##1}##2
+      }
+      \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+        \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+          \int_compare:nNnT {##1}>{1}{\hskip2\l_nwu_layout_gap_dim}
+          \nwu_layout_show_item:nnnnn {##1}##2
+        }
+        \hss
+      }
+    }
+  }
+  \nwu_layout_end:
+  \group_end:
+}
+
+\NewDocumentCommand\NWUSource{O{} O{} m +m}{
+  \seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{#2}{#3}{#4}}
+}
+\cs_new_protected:Npn \nwu_layout_measure_source:nnnnn #1#2#3#4#5 {
+  \nwu_layout_choose_fill:nn {#2}{#1}
+  \dim_set:Nn \l_nwu_layout_inner_dim {
+    \l_nwu_layout_cell_dim-2\l_nwu_layout_padding_dim
+  }
+  \nwu_layout_box_set:cn {l_nwu_layout_item_#1_box}{
+    \noindent\hbox{
+    \dim_set:Nn \l_nwu_layout_inner_dim {\linewidth}
+    \tl_if_blank:nF {#3}{
+      \hbox_set:Nn \l_nwu_layout_icon_box {
+        \begin{tikzpicture}[baseline=(icon.center)]
+          \node[circle,fill=white,minimum~size=53bp,inner~sep=0bp] (icon) {#3};
+        \end{tikzpicture}
+      }
+      \box_use:N \l_nwu_layout_icon_box
+      \hspace{10bp}
+      \dim_sub:Nn \l_nwu_layout_inner_dim {\box_wd:N \l_nwu_layout_icon_box+10bp}
+    }
+    \begin{minipage}[c]{\l_nwu_layout_inner_dim}
+      {\NWUFont{23}\bfseries\color{\l_nwu_layout_tone_tl}#4\par}
+      \vspace{6bp}
+      {\NWUFont{18}\rmfamily\justifying #5\par}
+    \end{minipage}}
+  }
+  \dim_set:Nn \l_nwu_layout_height_dim {
+    \dim_max:nn {\l_nwu_layout_height_dim}{
+      \box_ht:c {l_nwu_layout_item_#1_box} + \box_dp:c {l_nwu_layout_item_#1_box}
+      + 2\l_nwu_layout_padding_dim
+    }
+  }
+}
+\cs_new_protected:Npn \nwu_layout_converge_wires: {
+  \begin{tikzpicture}[x=1bp,y=-1bp,baseline=0bp]
+    \path[use~as~bounding~box] (0,\dim_eval:n {-\l_nwu_layout_table_height_dim/2})
+      rectangle (\l_nwu_layout_wires_width_dim,\dim_eval:n {\l_nwu_layout_table_height_dim/2});
+    \int_step_inline:nn {\l_nwu_layout_count_int} {
+      \dim_set:Nn \l_nwu_layout_y_dim {
+        (\l_nwu_layout_height_dim+\l_nwu_layout_gap_dim)
+        *(2*##1-\l_nwu_layout_count_int-1)/2
+      }
+      \draw[rounded~corners=8bp,\l_nwu_layout_primary_tl,line~width=1.8bp]
+        (0,\l_nwu_layout_y_dim)
+        -- (\dim_eval:n {.47\l_nwu_layout_wires_width_dim},\l_nwu_layout_y_dim)
+        -- (\dim_eval:n {.47\l_nwu_layout_wires_width_dim},0)
+        -- (\dim_eval:n {.64\l_nwu_layout_wires_width_dim},0);
+    }
+    \fill[\l_nwu_layout_primary_tl]
+      (\dim_eval:n {.64\l_nwu_layout_wires_width_dim},0) circle[radius=4bp];
+    \draw[->,>=stealth,\l_nwu_layout_primary_tl,line~width=1.8bp]
+      (\dim_eval:n {.64\l_nwu_layout_wires_width_dim},0)
+      -- (\dim_eval:n {\l_nwu_layout_wires_width_dim-5bp},0);
+  \end{tikzpicture}
+}
+\NewDocumentCommand\NWUConverge{m +m +m}{
+  \group_begin:
+  \nwu_layout_collect:n {#3}
+  \nwu_layout_start:
+  \int_compare:nNnT {\l_nwu_layout_count_int}>{0}{
+    \dim_set:Nn \l_nwu_layout_cell_dim {.37\linewidth}
+    \dim_set:Nn \l_nwu_layout_result_width_dim {.41\linewidth}
+    \dim_set:Nn \l_nwu_layout_wires_width_dim {
+      \linewidth-\l_nwu_layout_cell_dim-\l_nwu_layout_result_width_dim
+    }
+    \dim_set:Nn \l_nwu_layout_height_dim {139bp}
+    \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+      \nwu_layout_measure_source:nnnnn {##1}##2
+    }
+    \dim_set:Nn \l_nwu_layout_table_height_dim {
+      \l_nwu_layout_height_dim*\l_nwu_layout_count_int
+      +\l_nwu_layout_gap_dim*(\l_nwu_layout_count_int-1)
+    }
+    \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+      $\vcenter{
+        \offinterlineskip
+        \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+          \int_compare:nNnT {##1}>{1}{\vskip\l_nwu_layout_gap_dim}
+          \hbox{\nwu_layout_show_item:nnnnn {##1}##2}
+        }
+      }$
+      \nwu_layout_converge_wires:
+      \hbox_set:Nn \l_nwu_layout_result_box {
+        \parbox[c]{\dim_eval:n {\l_nwu_layout_result_width_dim-2\l_nwu_layout_padding_dim}}{
+          {\NWUFont{26}\bfseries\color{white}\centering #1\par}
+          \vspace{13bp}
+          {\NWUFont{19}\rmfamily\color{white!94}\justifying #2\par}
+        }
+      }
+      \dim_set:Nn \l_nwu_layout_height_dim {
+        \dim_max:nn {.78\l_nwu_layout_table_height_dim}{
+          \box_ht:N \l_nwu_layout_result_box + \box_dp:N \l_nwu_layout_result_box
+          + 2\l_nwu_layout_padding_dim
+        }
+      }
+      \nwu_layout_panel:nnnn {\l_nwu_layout_result_width_dim}{\l_nwu_layout_result_tl}{none}
+        {\box_use:N \l_nwu_layout_result_box}
+      \hss
+    }
+  }
+  \nwu_layout_end:
+  \group_end:
+}
+
+\NewDocumentCommand\NWUCell{O{} m +m}{
+  \seq_put_right:Nn \l_nwu_layout_items_seq {{#1}{}{#2}{#3}}
+}
+\cs_new_protected:Npn \nwu_layout_matrix_row:nn #1#2 {
+  \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+    \nwu_layout_panel:nnnn {\l_nwu_layout_label_width_dim}{\l_nwu_layout_gray_tl}{none}{
+      \parbox[c]{\dim_eval:n {\l_nwu_layout_label_width_dim-16bp}}{
+        \NWUFont{22}\bfseries\centering #2\par
+      }
+    }
+    \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+      \int_compare:nNnT {##1}>{#1}{
+        \int_compare:nNnT {##1}<{#1+3}{
+          \hfil\nwu_layout_show_item:nnnnn {##1}##2
+        }
+      }
+    }
+  }
+}
+\NewDocumentCommand\NWUMatrix{m m m m +m}{
+  \group_begin:
+  \nwu_layout_collect:n {#5}
+  \int_compare:nNnTF {\l_nwu_layout_count_int}={4}{
+    \nwu_layout_start:
+    \dim_set:Nn \l_nwu_layout_label_width_dim {.17\linewidth}
+    \dim_set:Nn \l_nwu_layout_cell_dim {
+      (\linewidth-\l_nwu_layout_label_width_dim-2\l_nwu_layout_gap_dim)/2
+    }
+    \dim_set:Nn \l_nwu_layout_height_dim {138bp}
+    \seq_map_indexed_inline:Nn \l_nwu_layout_items_seq {
+      \nwu_layout_measure_item:nnnnn {##1}##2
+    }
+    \vbox{
+      \offinterlineskip
+      \hbox_to_wd:nn {\l_nwu_layout_width_dim}{
+        \hfil
+        \parbox[c]{\l_nwu_layout_cell_dim}{\NWUFont{22}\bfseries\centering #1\par}
+        \hskip\l_nwu_layout_gap_dim
+        \parbox[c]{\l_nwu_layout_cell_dim}{\NWUFont{22}\bfseries\centering #2\par}
+      }
+      \vskip12bp
+      \nwu_layout_matrix_row:nn {0}{#3}
+      \vskip\l_nwu_layout_gap_dim
+      \nwu_layout_matrix_row:nn {2}{#4}
+    }
+    \nwu_layout_end:
+  }{
+    \PackageError{nwu}{NWUMatrix~needs~exactly~four~NWUCell~entries}
+      {Provide~two~entries~per~row,~starting~with~the~top-left~cell.}
+  }
+  \group_end:
+}
+\ExplSyntaxOff

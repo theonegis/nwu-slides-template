@@ -7,7 +7,7 @@
 | LaTeX / Beamer | [template.tex](LaTex/template.tex) | [example.tex](LaTex/example.tex) | [LaTeX 课堂示例](LaTex/NWU-LaTeX-example.pdf) |
 | Typst / Touying | [template.typ](Typst/template.typ) | [NWU-example.typ](Typst/NWU-example.typ) | [Typst 课堂示例](Typst/NWU-example-typst.pdf) |
 
-两套 **20 页《时空大数据与人工智能》课件**使用同一教学案例。从城市地表温度缺测出发，依次介绍数据表征、模型比较、时空验证和上机练习。课堂示意图使用合成数据。
+两套 **29 页《时空大数据与人工智能》课件**使用同一教学案例。从城市地表温度缺测出发，依次介绍数据表征、模型比较、时空验证和上机练习。第 20–28 页演示八种内容与关系版式。课堂示意图使用合成数据。
 
 ## 下载
 
@@ -85,6 +85,80 @@ typst compile --root . Typst/my-talk.typ Typst/my-talk.pdf
 typst compile --root . Typst/NWU-example.typ Typst/NWU-example-typst.pdf
 typst compile --root . --input export-mode=handout Typst/my-talk.typ Typst/handout.pdf
 ```
+
+## 内容与关系组件
+
+在普通幻灯片中填写标题和内容即可使用这些组件。组件按当前内容宽度安排卡片、列表、对齐线和箭头，文字可以自动换行。LaTeX 使用 Beamer 与 TikZ，Typst 使用原生排版和绘图元素。
+
+| 版式 | LaTeX | Typst |
+| --- | --- | --- |
+| 标题与正文 | `\NWUTitleContent` | `title-content` |
+| 分组列表 | `\NWUGroupedList` + `\NWUGroup` | `grouped-list` |
+| 并列关系 | `\NWUParallel` + `\NWUPeer` | `parallel-cards` |
+| 对比关系 | `\NWUCompare` + `\NWUCompareRow` | `side-by-side-comparison` |
+| 渐进关系 | `\NWUProcess` + `\NWUStep` | `stepwise-process` |
+| 层级关系 | `\NWUHierarchy` + `\NWUBranch` | `hierarchy-tree` |
+| 汇聚关系 | `\NWUConverge` + `\NWUSource` | `inputs-to-outcome` |
+| 二维矩阵 | `\NWUMatrix` + `\NWUCell` | `two-axis-matrix` |
+
+标题正文组件按标题实际占用的空间计算标题带高度。同一个主标题下，省略副标题和传入空副标题的高度相同，填写副标题后标题带会增高。主标题换行时，标题带也会随行数增高。两份课堂示例的第 28 页并排展示了这三种副标题用法。
+
+```latex
+\begin{frame}[t]
+  \NWUTitleContent{时空缺测重建}{结合相邻日期和周边像元估计缺测值。}
+\end{frame}
+
+\begin{frame}{三类观测数据}
+  \NWUParallel{
+    \NWUPeer{遥感影像}{提供连续的空间信息。}
+    \NWUPeer[NWUPaleGreen]{地面站点}{提供独立验证数据。}
+    \NWUPeer{气象序列}{辅助解释温度波动。}
+  }
+\end{frame}
+```
+
+LaTeX 中可用 `\NWUTitleContent[subtitle={课堂概念},aside={旁栏内容}]{标题}{正文}` 增加副标题或旁栏。需要调整布局时，用 `\NWULayoutSetup{gap=16bp,padding=18bp,primary=NWUBlue}` 设置间距、内边距和主色。单个卡片的底色可在子项的可选参数中指定。
+
+```typst
+== 时空缺测重建
+
+#title-content([利用邻近观测填补缺测], [结合相邻日期和周边像元估计缺测值。])
+
+== 三类观测数据
+
+#parallel-cards(
+  (title: [遥感影像], body: [提供连续的空间信息。]),
+  (title: [地面站点], body: [提供独立验证数据。], fill: palette.green-bg),
+  (title: [气象序列], body: [辅助解释温度波动。]),
+)
+```
+
+Typst 中可在 `title-content` 里加 `subtitle: [课堂概念]` 或 `sidebar: [旁栏内容]`。组件可用 `gap` 和 `inset` 调整间距。卡片里的 `fill` 和 `accent` 可分别调整底色和强调色。八种组件的完整调用见 [LaTeX 示例源码](LaTex/example.tex) 和 [Typst 示例源码](Typst/NWU-example.typ)。二维矩阵在两个版本中均按从左到右、从上到下的顺序填写四个格子。
+
+## 主题配色
+
+LaTeX 和 Typst 模板默认采用与课堂示例相同的三色配色。科技蓝（`#144DB6`）是主色，灰青（`#496E70`）用于对照和辅助分组，赭金（`#815311`）用于少量提示或关键词。普通卡片优先使用浅蓝和浅灰底，搭配白、灰、墨色等中性色。卡片浅底和主色的深浅层次会自动派生。
+
+在 LaTeX 中，把下面的设置放在 `\usepackage{nwu}` 之后、`\begin{document}` 之前。
+
+```latex
+\definecolor{MyPrimary}{HTML}{274C77}
+\definecolor{MySecondary}{HTML}{496E70}
+\definecolor{MyAccent}{HTML}{875927}
+\NWUThemeColors{MyPrimary}{MySecondary}{MyAccent}
+```
+
+在 Typst 中，用这条规则替换 `#show: deck`。
+
+```typst
+#show: deck.with(
+  primary: rgb("#274C77"),
+  secondary: rgb("#496E70"),
+  accent: rgb("#875927"),
+)
+```
+
+Typst 普通卡片可以用 `tone: "secondary"`、`tone: "accent"` 或 `tone: "neutral"` 选用次色、强调色或中性色。显式指定的组件颜色优先采用该值，校标、照片和数据图保留各自的颜色。
 
 ## 章节进度条
 
